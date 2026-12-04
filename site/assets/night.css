@@ -50,6 +50,9 @@ h2.display{font-size:var(--t-h2);line-height:.94}
 .lead{font-size:var(--t-lead);line-height:1.55;color:var(--soft);max-width:58ch}
 .lead b,.lead strong{color:var(--ink);font-weight:600}
 .fine{font-size:12.5px;line-height:1.65;color:var(--faint)}
+.quick{display:flex;flex-wrap:wrap;gap:8px 18px;margin:18px 0 0;font:500 14px/1.4 var(--sans,inherit)}
+.quick a{color:var(--soft);text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:4px}
+.quick a:hover{color:var(--ink,#fff)}
 .fine a{color:var(--soft);text-underline-offset:3px}
 
 /* ---------- Buttons and links ---------- */

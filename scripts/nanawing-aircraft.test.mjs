@@ -357,7 +357,7 @@ test('the homepage lists, races and credits every aircraft, the TBS Chupito incl
   const cards = [...fleet.matchAll(/<a class="craft" href="\/nanawing\/aircraft\/#([a-z]+)">([\s\S]*?)<\/a>/g)].map(([, id, body]) => ({ id, name: text((body.match(/<h3>([\s\S]*?)<\/h3>/) || [])[1] || '') }));
   assert.deepEqual(cards.map((card) => card.id).sort(), facts.aircraft.map((aircraft) => aircraft.id).sort(), 'one card per aircraft');
   for (const card of cards) assert.equal(card.name, byId.get(card.id).name, `the ${card.id} card names its aircraft`);
-  assert.ok(home.includes(`href="/nanawing/aircraft/">Compare all ${facts.aircraft.length} wings`), 'the section links to the aircraft page and counts every wing');
+  assert.ok(home.includes(`href="/nanawing/aircraft/">See all ${facts.aircraft.length} wings`), 'the section links to the aircraft page and counts every wing');
   // The page that names the Chupito credits Team BlackSheep and links the product page.
   const credits = [...home.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].filter(([, attrs]) => attributes(attrs).href === TBS_PRODUCT);
   assert.equal(credits.length, 1, 'one Team BlackSheep product link');
