@@ -32,18 +32,20 @@ const OUT = `${SCRATCH}/out`;
 mkdirSync(OUT, { recursive: true });
 const ff = (args) => execFileSync(process.env.FFMPEG ?? "ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { stdio: "inherit" });
 const crf = arg("--crf", 22), maxrate = arg("--maxrate", 2500);
-ff(["-framerate", "30", "-i", `${seq}/f%05d.png`, "-c:v", "libx264", "-preset", "slow", "-crf", String(crf),
+const W = arg("--width", 0); // --width 960: downscale (lanczos) for small slots such as the aircraft cards
+const vf = W ? ["-vf", `scale=${W}:-2:flags=lanczos`] : [];
+ff(["-framerate", "30", "-i", `${seq}/f%05d.png`, ...vf, "-c:v", "libx264", "-preset", "slow", "-crf", String(crf),
   "-maxrate", `${maxrate}k`, "-bufsize", `${maxrate * 2}k`, "-pix_fmt", "yuv420p", "-profile:v", "high", "-g", "60",
   "-movflags", "+faststart", "-an", `${OUT}/${name}.mp4`]);
 // AV1 in VBR to a target (--av1max, kbit/s). Capped CRF (crf + mbr) gave displaced blocks on the train shot with SVT-AV1 4.2.
 const av1max = arg("--av1max", 2300);
-ff(["-framerate", "30", "-i", `${seq}/f%05d.png`, "-c:v", "libsvtav1", "-preset", "5", "-b:v", `${av1max}k`, "-g", "300",
+ff(["-framerate", "30", "-i", `${seq}/f%05d.png`, ...vf, "-c:v", "libsvtav1", "-preset", "5", "-b:v", `${av1max}k`, "-g", "300",
   "-pix_fmt", "yuv420p10le", "-an", `${OUT}/${name}.webm`]); // 10-bit, as the Nanawing 2 clips: codecs=av01.0.08M.10
 // poster = output frame 0, as the video's first frame
 let q = 82, poster;
 do { poster = await sharp(o(0)).jpeg({ quality: q, mozjpeg: true }).toBuffer(); q -= 6; } while (poster.length > 195_000 && q > 40);
 writeFileSync(`${OUT}/${name}-poster.jpg`, poster);
-await sharp(o(0)).webp({ quality: 80 }).toFile(`${OUT}/${name}-poster.webp`); // the site's poster
+await (W ? sharp(o(0)).resize(W) : sharp(o(0))).webp({ quality: 80 }).toFile(`${OUT}/${name}-poster.webp`); // the site's poster
 // contact sheet: 6 frames evenly over the clip, 3 x 2 at 640 x 360
 const picks = [0, 1, 2, 3, 4, 5].map((k) => Math.round((k * (N - 1)) / 5));
 const tiles = await Promise.all(picks.map((i) => sharp(o(i)).resize(640, 360).png().toBuffer()));

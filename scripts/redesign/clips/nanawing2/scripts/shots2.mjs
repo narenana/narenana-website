@@ -86,7 +86,39 @@ const near = {
   h3: { flight: lowFlight, camera: { mode: 'chase', eye: [5, 1.6], dz: -6, screen: [0.35, 0.25], fov: 0.3, pin: true } },
   n3: { flight: lowFlight, camera: { mode: 'chase', eye: [-2, 3.3], dz: 6, screen: [-0.1, -0.05], fov: 0.6, pin: true } },
 };
+
+// 4 Dec (owner: "add videos wherever possible, i still see lots of static images"): a fly-by per aircraft for the
+// aircraft cards, and the sim's own pilot's-eye view with the radio in hand for the field pictures.
+const SPAN = { 'sky-surfer': 1.5, nanatrainer: 1.6, nanajet: 1.1, nana3d: 0.94, nanasoar: 3, nanaedge: 2, nanadelta: 1.5, nanaracer: 1.0 };
+const flyby = (id) => {
+  const k = Math.max(1, SPAN[id] / 1.3);
+  const alt = SPAN[id] >= 2 ? 4 : 3;
+  return {
+    ...lowFlight, aircraft: id,
+    route: FAST.includes(id)
+      ? [{ to: [0, 1600], line: 0, alt: 3.5 }]
+      : [...lowFlight.route.slice(0, 3), { to: [-4, -600], line: Math.PI, alt }],
+    maxSeconds: 100, duration: 4, loopFade: 0.5,
+    pick: FAST.includes(id) ? loopPick({ leg: 0, zMin: 120, zMax: 700, settle: 4 }) : loopPick({ leg: 3, zMin: -500, zMax: 60, settle: 4 }),
+    viewport: [1280, 720], out: [960, 540],
+    camera: FAST.includes(id)
+      ? { mode: 'chase', eye: [3.4, 1.8], dz: 2.6, screen: [-0.05, 0.05], fov: 0.36, pin: true }
+      : { mode: 'chase', eye: [3.2 * k, 1.4 * k], dz: -2.6 * k, screen: [0.05, 0.05], fov: 0.34, pin: true },
+  };
+};
+const FAST = ['nanajet', 'nanaracer'];
+const IDS = ['sky-surfer', 'nanatrainer', 'nanajet', 'nana3d', 'nanasoar', 'nanaedge', 'nanadelta', 'nanaracer'];
 export const SHOTS = {
+  ...Object.fromEntries(IDS.map((id) => [`fly-${id}`, flyby(id)])),
+  // The sim's own pilot camera with the transmitter in view: the NanaSurfer passes the pilot at 8 m.
+  'pilot-view': {
+    ...heroFlight, aircraft: 'sky-surfer', radio: true,
+    route: [{ to: [0, 150], alt: 10 }, { to: [-20, 240], alt: 10, radius: 14 }, { to: [-5, 120], line: Math.PI, alt: 4.5, align: [3, 0.08] }, { to: [-5, -600], line: Math.PI, alt: 4.5 }],
+    maxSeconds: 100, duration: 4, loopFade: 0,
+    pick: (trace) => { const r = trace.find((x) => x[2] === 3 && x[5] < 30); if (!r) throw Error('no crossing'); return Math.round(r[0] * 30) / 30; },
+    // The pilot turning his head to follow the model: eye at the pilot's spot, a fixed lens, smoothed aim.
+    camera: { mode: 'frame', eye: [10, 1.72, 8], widthFraction: 0.15, lead: 0.17, rate: 7, minFov: 0.42, maxFov: 0.42 }, viewport: [1920, 1200], out: [1280, 800],
+  },
   ...Object.fromEntries(Object.entries(near).map(([k, v]) => [`hero-${k}`, { ...v.flight, viewport: [1920, 1080], camera: v.camera }])),
   ...Object.fromEntries(Object.entries(cands).map(([k, camera]) => [`hero-${k}`, { ...heroFlight, viewport: [1920, 1080], camera }])),
   // 1. Round 3 hero (14 Nov): the NanaTrainer on a 2.5 m pass down the strip, filmed from a camera car 4 m to its

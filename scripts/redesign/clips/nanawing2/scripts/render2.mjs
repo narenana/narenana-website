@@ -62,7 +62,7 @@ try {
     if (!trim) throw Error(`No cruise trim for ${shot.aircraft} physics ${physics}`);
     const setup = {
       aircraft: shot.aircraft, physics, trim, gains: shot.gains ?? {}, route: shot.route,
-      land: shot.land ?? true, smoke: false, radio: false, scale: 1,
+      land: shot.land ?? true, smoke: false, radio: shot.radio ?? false, scale: 1,
     };
     let frameCount = Math.round(shot.duration * fps) + Math.round((shot.loopFade ?? 0) * fps);
 

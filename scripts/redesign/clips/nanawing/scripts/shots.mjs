@@ -66,6 +66,19 @@ const islandTrain = (base, over = {}) => ({
   extras: trainExtras({ B0: 40, B1: 40, S: 10, H: 14, follow: "path", lead: 55, T: (60 + 198) / 30, vTrain: 35, cam: [-0.4, 0.9, -4.0], look: [-1.5, -1.5, 30], ...(over.train ?? {}), base }),
 });
 
+const V2CAM = { fov: 0.45, camOffset: [-2.3, 0.55, -2.1], camLook: [3.7, -0.45, 4.8], camPosTau: 0.001, camLookTau: 0.001, camHeadTau: 0.7 };
+const wingFlyby = (aircraft, m) => {
+  if (m === "desert") return { map: "desert-airfield", aircraft, frames: 120, loopFrames: 0, preroll: 75,
+    opts: { path: [[420, -560], [300, -640], [165, -700], [0, -690], [-121, -683], [-410, -680]], agl: 12, speed: 30, maxBank: 45, ...V2CAM } };
+  if (m === "parkland") return { map: "parkland", aircraft, frames: 120, loopFrames: 0, preroll: 108,
+    opts: { path: [[10, -228], [73, -200], [205, -185], [300, -205], [368, -205], [430, -205]], waterY: -1, agl: 12, speed: 28, maxBank: 45,
+      ...V2CAM, fov: 0.42, camOffset: [2.4, 1.1, -2.0], camLook: [-3.8, -0.9, 4.8] } };
+  return { map: "island", aircraft, frames: 120, loopFrames: 0, preroll: 150,
+    knobs: { treeMeshDist: 220, treeRadius: 1500, grassRadius: 60 },
+    opts: { path: SOUTH_LOOP, pathClosed: true, pathOffset: 10, agl: 14, l1: 2.4, lookS: 2.5, speed: 32, maxBank: 45, hideClouds: true,
+      thrBase: 0.5, kThr: 0.06, yTau: 0.6, kAlt: 0.03, ...V2CAM, fov: 0.5 } };
+};
+
 export const SHOTS = {
   // 1. The Island: the WUDFLY Spectre low beside a freight train on the south loop, heading west with the river to the north.
   //    Rehearsed on train 1 (stock12..23: same loop, same speed, half a loop away), rendered on train 0 (stock0..11).
@@ -110,6 +123,9 @@ export const SHOTS = {
     opts: { path: [[10, -228], [73, -200], [205, -185], [300, -205], [368, -205], [430, -205]], waterY: -1,
       agl: 12, speed: 28, maxBank: 45, fov: 0.42, camOffset: [2.4, 1.1, -2.0], camLook: [-3.8, -0.9, 4.8], camPosTau: 0.001, camLookTau: 0.001, camHeadTau: 0.7 },
   },
+  // 4 Dec (owner: "add videos wherever possible"): a 4 s fly-by of each wing for the aircraft cards, on the v2 rig.
+  ...Object.fromEntries([["desertwing", "desert"], ["sukhoi", "desert"], ["spectre", "parkland"], ["darkwing", "parkland"], ["morok", "island"], ["chupito", "island"]]
+    .map(([id, m]) => [`wing-${id}`, wingFlyby(id, m)])),
   // Overhead reference stills for choosing a line (not for the site).
   "parkland-top": { map: "parkland", aircraft: "spectre", frames: 1, loopFrames: 0, preroll: 2,
     opts: { path: [[45, 110], [7, 375]], agl: 40, fov: 1.1, extras: `({ camera() { return { pos: [-60, 900, -40], look: [-60, 0, 20] }; } })` } },
