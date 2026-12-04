@@ -225,7 +225,7 @@ export const ASSET_VERSIONS = {
   "/assets/nanawing2/takeoff-poster.webp": "621a04f31b",
   "/assets/nanawing2/takeoff.mp4": "11c0236dff",
   "/assets/nanawing2/takeoff.webm": "a2a766bf85",
-  "/assets/night.css": "62b2572ddf",
+  "/assets/night.css": "b0567ee956",
   "/assets/night.js": "0c9313fd51",
   "/assets/og-nanawing.jpg": "b7b515b0c7",
   "/assets/og-nanawing.svg": "701ff90379",
