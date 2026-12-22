@@ -126,6 +126,13 @@ export const SHOTS = {
   // 4 Dec (owner: "add videos wherever possible"): a 4 s fly-by of each wing for the aircraft cards, on the v2 rig.
   ...Object.fromEntries([["desertwing", "desert"], ["sukhoi", "desert"], ["spectre", "parkland"], ["darkwing", "parkland"], ["morok", "island"], ["chupito", "island"]]
     .map(([id, m]) => [`wing-${id}`, wingFlyby(id, m)])),
+  // 22 Dec: Highland valley (released 22 Dec, Beta): the Spectre along the start of Glen Run (src/world/highland/
+  // highlandCourses.json: the start, then the bridge crest, the meadow shed and the river arches), v2 camera.
+  "highland-v2": {
+    map: "highland", aircraft: "spectre", frames: 125, loopFrames: 0, preroll: 172,
+    opts: { path: [[-23, 106], [1, 225], [45, 311], [114, 411], [123, 565], [76, 705], [73, 866], [176, 1100], [217, 1180]],
+      agl: 12, speed: 28, maxBank: 45, ...V2CAM },
+  },
   // Overhead reference stills for choosing a line (not for the site).
   "parkland-top": { map: "parkland", aircraft: "spectre", frames: 1, loopFrames: 0, preroll: 2,
     opts: { path: [[45, 110], [7, 375]], agl: 40, fov: 1.1, extras: `({ camera() { return { pos: [-60, 900, -40], look: [-60, 0, 20] }; } })` } },

@@ -271,3 +271,6 @@ export const SHOTS = {
 
 
 
+
+// 22 Dec: the same low pass at Alpine Ridge (run with CLIP_SITE=ridge): the glider club, the village and the pines.
+SHOTS["ridge-pass"] = { ...SHOTS.hero, out: [1280, 720] };

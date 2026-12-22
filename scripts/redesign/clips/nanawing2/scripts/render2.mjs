@@ -46,7 +46,7 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await page.goto(`${url}?tier=${tier}`, { timeout: 120000, waitUntil: 'domcontentloaded' });
+  await page.goto(`${url}?tier=${tier}${process.env.CLIP_SITE ? `&site=${process.env.CLIP_SITE}` : ""}`, { timeout: 120000, waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.ready, null, { timeout: 900000, polling: 1000 });
   await page.addScriptTag({ content: readFileSync(resolve(here, 'page-driver.js'), 'utf8') });
   console.log(`[${el()}] fixture ready (tier ${tier})`, errors);
