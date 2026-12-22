@@ -1,5 +1,18 @@
 # Redesign release runbook
 
+## Release record — 23 December 2026 (RELEASED): new homepage, /nanawing2/, in-sim videos, Highland and Alpine Ridge
+
+The owner asked on 23 December: "lets merge and deploy all repos now". One repo at a time, each verified before the next.
+
+| Order | App | Merge on production branch | Production deployment | Verified |
+|---|---|---|---|---|
+| 1 | Website | `master` ce6fb13 (`--no-ff` merge of `ccr-257b3a00-pltw47`) | Workers Builds, live ~80 s after the push | Preflight: assets:check, `wrangler deploy --dry-run`, seo 40 + 1 TODO, aircraft 24/24, usage 14/14, catalog with `CATALOG_TEST_MUTATE=1` 70 pass + 9 empty-local-D1 failures (none touch branch code). Live: every page and new clip 200, immutable asset caching, workers.dev noindex and www not, "Listings from 14 Indian sellers", the read-only in-stock check against production passes, `/nanawing2/` in the sitemap |
+| 2 | Nanawing (fpvsim) | `main` e0a4a56 (`--no-ff` merge of `claude/site-videos`) | GitHub Actions run 51149835810: tests, build, phone fit, real-input and sw.js header gates, Pages deploy — success | Live landing serves the 9 `/clips/` loops, the 6-course headline and the new map-page H1s. Local full suite 237/238 files (1 skipped). This push cancelled upstream's in-flight run for fe25bcd, which the release merge contains |
+| 3 | Nanawing 2 | `main` c6d9574 (merge of PR #122) | Run 51160991807: candidate verified and promoted; "Verify production CDN bytes and headers" failed seconds after promotion while the CDN still served the old landing (26,504 bytes), as recorded in earlier releases | Both hosts then served the new landing (29,367 bytes); the dispatched "Is production serving what main ships" run 51162165236 passed. Locally: `npm ci`, typecheck, unit suite (physics specs time out only under full parallel load and pass alone), `build:static` twice, verify-build, offline + offline-updates gates (port 8779: another checkout's preview held 8769). `pr-smoke` "sky-surfer … flying" fails at the Smoke button on a clean origin/main build too |
+
+- **Not done with this release:** the M4 redirect from `nanawing2.narenana.com/` to `www.narenana.com/nanawing2/` (the owner's call). Until it is on, both pages are indexable. Highland valley has no map page of its own yet (upstream); the homepage's Highland pick links to the Glen Run leaderboard.
+- **Rollback:** website, roll back the Worker to the version before ce6fb13 in the dashboard; Nanawing, revert e0a4a56 on `main`; Nanawing 2, revert the PR #122 merge on `main` (CI re-verifies and promotes).
+
 ## Release record — 11 November 2026 (RELEASED): seo-content.mjs stops reverting the homepage
 
 The owner asked to deploy it to production on 11 November. Website only; a build-script and test change, with nothing under `site/` changed.
