@@ -2,8 +2,19 @@
   "_about": "Snapshot of Nanawing (fpvsim) facts used by www pages. Source of truth is the fpvsim repo; M3 of docs/site-consolidation-plan.md replaces this hand-made snapshot with the product.json the fpvsim build publishes. Update it whenever these facts change in fpvsim.",
   "source": {
     "repo": "narenana/fpvsim",
-    "commit": "1fea95f", "date": "2026-10-20", "release": "Darkwing release with the audio overhaul: fpvsim main 1fea95f (20 Oct 2026); leaderboard worker 6ba502cf.",
-    "files": ["src/aircraft/catalog.ts", "src/config/aircraftSpecs.ts", "src/config/flightConfig.ts", "src/race/courses.ts", "src/race/desertCourses.json", "src/world/parkland/parklandCourses.json", "CREDITS.md", "public/assets/models/real/*.glb (asset.extras)"]
+    "commit": "1fea95f",
+    "date": "2026-10-20",
+    "release": "Darkwing release with the audio overhaul: fpvsim main 1fea95f (20 Oct 2026); leaderboard worker 6ba502cf.",
+    "files": [
+      "src/aircraft/catalog.ts",
+      "src/config/aircraftSpecs.ts",
+      "src/config/flightConfig.ts",
+      "src/race/courses.ts",
+      "src/race/desertCourses.json",
+      "src/world/parkland/parklandCourses.json",
+      "CREDITS.md",
+      "public/assets/models/real/*.glb (asset.extras)"
+    ]
   },
   "playUrl": "https://sim.narenana.com/?play&aircraft={id}",
   "aircraft": [
@@ -20,7 +31,10 @@
       "climbRateMs": 18.6,
       "battery": "3S 5000 mAh · 40 A",
       "short": "Docile, quick, forgiving.",
-      "credit": { "kind": "original", "text": "Original model by narenana" }
+      "credit": {
+        "kind": "original",
+        "text": "Original model by narenana"
+      }
     },
     {
       "id": "morok",
@@ -134,11 +148,46 @@
     }
   ],
   "courses": [
-    { "id": "windmill-run", "name": "Windmill Run", "map": "Island", "km": 4.3 },
-    { "id": "river-run", "name": "River Run", "map": "Island", "km": 8.1 },
-    { "id": "tunnel-run", "name": "Tunnel Run", "map": "Desert", "km": 5.1 },
-    { "id": "pyramid-run", "name": "Pyramid Run", "map": "Desert", "km": 5.7 },
-    { "id": "parkland-estate-run", "name": "Estate Run", "map": "Parkland", "km": 2.8, "aircraft": ["spectre", "chupito"] }
+    {
+      "id": "windmill-run",
+      "name": "Windmill Run",
+      "map": "Island",
+      "km": 4.3
+    },
+    {
+      "id": "river-run",
+      "name": "River Run",
+      "map": "Island",
+      "km": 8.1
+    },
+    {
+      "id": "tunnel-run",
+      "name": "Tunnel Run",
+      "map": "Desert",
+      "km": 5.1
+    },
+    {
+      "id": "pyramid-run",
+      "name": "Pyramid Run",
+      "map": "Desert",
+      "km": 5.7
+    },
+    {
+      "id": "parkland-estate-run",
+      "name": "Estate Run",
+      "map": "Parkland",
+      "km": 2.8,
+      "aircraft": [
+        "spectre",
+        "chupito"
+      ]
+    },
+    {
+      "id": "highland-glen-run",
+      "name": "Glen Run",
+      "map": "Highland valley",
+      "km": 8.4
+    }
   ],
   "_courses": "aircraft = the course's allow-list (fpvsim RaceCourseDef.aircraft; courseAllowsAircraft in src/race/courses.ts); absent = every aircraft. Estate Run (Parkland, beta) comes from src/world/parkland/parklandCourses.json (14 gates + the START arch, lapKm 2.8), released to fpvsim main with Parkland on 2026-10-14 for the Spectre; the TBS Chupito release (15 Oct 2026) opens it to the Chupito too. The production leaderboard worker must accept chupito on every course, Estate Run included, before this snapshot ships: src/aircraft-records.js reads those boards, and a failed board marks the page degraded."
 }

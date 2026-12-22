@@ -33,8 +33,10 @@ export function installShare() {
   let trigger = button;
   const close = () => { dialog.close(); trigger.focus(); };
   const open = event => {
-    const data = shareData(); if (!data) return;
     trigger = event?.currentTarget || button;
+    const base = shareData(); if (!base) return;
+    const data = trigger.dataset?.shareUrl ? { ...base, url: trigger.dataset.shareUrl } : base;
+    dialog.querySelector('#nn-share-heading').textContent = trigger.dataset?.shareHeading || 'Share with a flying friend';
     const u = encodeURIComponent(data.url), t = encodeURIComponent(data.title);
     const urls = {whatsapp:`https://wa.me/?text=${encodeURIComponent(data.title+' '+data.url)}`,facebook:`https://www.facebook.com/sharer/sharer.php?u=${u}`,linkedin:`https://www.linkedin.com/sharing/share-offsite/?url=${u}`,x:`https://twitter.com/intent/tweet?text=${t}&url=${u}`,email:`mailto:?subject=${t}&body=${encodeURIComponent(data.text+'\n\n'+data.url)}`};
     dialog.querySelectorAll('[data-service]').forEach(a => a.href = urls[a.dataset.service]);
@@ -45,11 +47,13 @@ export function installShare() {
   };
   button.addEventListener('click', open);
   document.addEventListener('click', event => { const el=event.target.closest('[data-share-page]'); if(el) open({currentTarget:el}); });
+  // On a phone, an aircraft card that opens a computer-only sim offers to send its link instead.
+  document.addEventListener('click', event => { const el=event.target.closest('[data-phone-share]'); if(el && matchMedia('(max-width:760px)').matches){ event.preventDefault(); open({currentTarget:el}); } });
   dialog.querySelector('[data-close]').addEventListener('click', close);
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
   dialog.addEventListener('click', event => { if (event.target === dialog) { const r=dialog.getBoundingClientRect(); if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom) close(); } });
   dialog.querySelector('[data-copy]').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(input.value); status.textContent = 'Link copied. Ready to share!'; }
+    try { await navigator.clipboard.writeText(input.value); status.textContent = 'Link copied.'; }
     catch { input.focus(); input.select(); status.textContent = 'Select and copy the link above.'; }
   });
   dialog.querySelector('[data-native]').addEventListener('click', async () => {

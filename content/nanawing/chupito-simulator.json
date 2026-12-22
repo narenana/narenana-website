@@ -19,10 +19,10 @@
   },
   "crumb": "TBS Chupito simulator",
   "title": "TBS Chupito simulator: fly it free in your browser",
-  "description": "Fly the TBS Chupito free in your browser and race it on 5 courses. Then buy one in India, 3D-print its parts and analyse your Chupito flight logs.",
+  "description": "Fly the TBS Chupito free in your browser and race it on 6 courses. Then buy one in India, 3D-print its parts and analyse your Chupito flight logs.",
   "social": {
     "title": "The only Chupito simulator on the internet",
-    "description": "Fly the TBS Chupito free in your browser: snap it round, race it on 5 courses, on a laptop or your phone. No install, no login.",
+    "description": "Fly the TBS Chupito free in your browser: snap it round, race it on 6 courses, on a laptop or your phone. No install, no login.",
     "image": "/chupito/og.jpg",
     "imageAlt": "The TBS Chupito, Team BlackSheep’s black flying wing, against a dark background beside the words The only Chupito simulator",
     "card": {
@@ -37,7 +37,7 @@
       ],
       "details": [
         "Flick it round at 360°/s.",
-        "Race it on 5 courses, no install needed."
+        "Race it on 6 courses, no install needed."
       ],
       "cta": "Fly it free",
       "credit": "Picture made from Team BlackSheep’s product photographs.",
