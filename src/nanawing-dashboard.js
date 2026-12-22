@@ -1,9 +1,11 @@
 import { PLAY_PANEL, PLAY_SCRIPT } from './play-dashboard.js';
+// Highland and Glen Run use the fpvsim 5d36b01 names and colors. Keep the empty states
+// and replay coverage below when refreshing this website's copy of the dashboard.
 // November 25 mode/landing follow-up: aligned with fpvsim PR 12; play-dashboard.js is byte-identical.
 // Original base VENDORED from fpvsim stats-worker/src/dashboard.js (branch parkland 794c959, the Parkland release that reaches
 // fpvsim main on 2026-10-14; names Parkland and Estate Run) to unify
 // stats at www.narenana.com/stats/nanawing. Served by this worker (gated, src/stats.js); the public
-// workers.dev home redirects here. ONLY changes vs upstream: simQ() prepends the absolute fpvsim-stats
+// workers.dev home redirects here. Website integration: simQ() prepends the absolute fpvsim-stats
 // API base so the client fetches cross-origin (CORS *) instead of same-origin, a "← Portfolio" link
 // (#pf-back), and the ?embed=1 script after the header (hides #pf-back, posts the page height to /stats).
 // Re-sync by re-copying `git show origin/main:stats-worker/src/dashboard.js` and re-applying
@@ -154,8 +156,8 @@ ${PLAY_PANEL}
 <section class="tab" id="tab-racing" role="tabpanel" hidden>
 <div id="ins-racing"></div>
 <div class="charts" style="margin-top:20px">
-  <div class="panel"><div class="ptitle">Laps completed, by track and wing <span class="psub">one row per pilot per board · laps = every submission · medians over personal bests</span></div><div id="chBoards"><div class="chload">Loading…</div></div></div>
-  <div class="panel"><div class="ptitle">Laps per day <span class="psub" id="subLaps">last 30 days · qualifying laps uploaded · lower bound</span></div><div class="legend" id="lapLegend"></div><div class="chart" id="chLaps"><div class="chload">Loading…</div></div></div>
+  <div class="panel"><div class="ptitle">Ranked laps by track and wing <span class="psub">all submitted laps · one personal best per pilot on each board</span></div><div id="chBoards"><div class="chload">Loading…</div></div></div>
+  <div class="panel"><div class="ptitle">Lap replays per day <span class="psub" id="subLaps">last 30 days · only Windmill Run and River Run record replays</span></div><div class="legend" id="lapLegend"></div><div class="chart" id="chLaps"><div class="chload">Loading…</div></div></div>
 </div>
 </section>
 
@@ -416,50 +418,67 @@ async function loadPulse(){
 }
 
 // ---- racing (leaderboard /summary) ----------------------------------------------------------------
-var CCOL={"windmill-run":"#3eb5e8","river-run":"#b58cf5","tunnel-run":"#e3a83a","pyramid-run":"#f0616d","parkland-estate-run":"#7ccf6a"};
-function cname(c){return c==="windmill-run"?"Windmill Run":c==="river-run"?"River Run":c==="tunnel-run"?"Tunnel Run":c==="pyramid-run"?"Pyramid Run":c==="parkland-estate-run"?"Estate Run":c;}
+var CCOL={"windmill-run":"#3eb5e8","river-run":"#b58cf5","tunnel-run":"#e3a83a","pyramid-run":"#f0616d","parkland-estate-run":"#7ccf6a","highland-glen-run":"#54d4c4"};
+function cname(c){return c==="windmill-run"?"Windmill Run":c==="river-run"?"River Run":c==="tunnel-run"?"Tunnel Run":c==="pyramid-run"?"Pyramid Run":c==="parkland-estate-run"?"Estate Run":c==="highland-glen-run"?"Glen Run":c;}
+// Only these courses upload traces. The leaderboard derives its daily series and
+// laps_7d/30d from those uploads, while the all-time counts include every course.
+function recordsReplays(course){return course==="windmill-run"||course==="river-run";}
 function renderSummary(){
-  var d=S.summary,b=d.boards||[];
-  if(!b.length){ok("chBoards",'<div class="empty">No laps on the boards yet.</div>');ok("chLaps",'<div class="empty">No laps yet.</div>');renderTiles();renderInsights();return;}
-  var h=barList(b.map(function(x){return {label:cname(x.course)+" · "+x.aircraft,v:x.pilots,title:x.pilots+" pilots · "+x.laps_submitted+" laps"};}),"#3eb5e8",function(it){return fmtN(it.v)+" pilots";});
-  h+='<div class="perfwrap"><table class="perf"><tr><th>Track</th><th>Wing</th><th class="n">Pilots</th><th class="n">Laps</th><th class="n">Best</th><th class="n">Median PB</th><th class="n">P90 PB</th><th class="n">Active 7 d</th><th class="n">New PBs 7 d</th><th class="n">Laps 30 d</th></tr>';
+  var d=S.summary,b=d.boards;
+  var entered=new Set(b.map(function(x){return x.course;}));
+  var empty=d.courses.filter(function(c){return !entered.has(c);});
+  var h=empty.map(function(c){return '<div class="callout"><b style="color:'+(CCOL[c]||"var(--tx)")+'">'+esc(cname(c))+'</b> · No ranked laps yet.</div>';}).join("");
+  if(!b.length){ok("chBoards",h||'<div class="empty">No ranked laps yet.</div>');el("lapLegend").innerHTML="";ok("chLaps",'<div class="empty">No lap replays yet.</div>');renderTiles();renderInsights();return;}
+  h+=barList(b.map(function(x){return {label:cname(x.course)+" · "+x.aircraft,v:x.pilots,title:x.pilots+" pilots · "+x.laps_submitted+" laps"};}),"#3eb5e8",function(it){return fmtN(it.v)+" pilots";});
+  h+='<div class="perfwrap"><table class="perf"><tr><th>Track</th><th>Wing</th><th class="n">Pilots</th><th class="n">Laps</th><th class="n">Best</th><th class="n">Median PB</th><th class="n">P90 PB</th><th class="n">Active 7 d</th><th class="n">New PBs 7 d</th><th class="n">Replays 30 d</th></tr>';
   for(var i=0;i<b.length;i++){var x=b[i];
-    h+='<tr><td class="hd">'+esc(cname(x.course))+'</td><td>'+esc(x.aircraft)+'</td><td class="n">'+fmtN(x.pilots)+'</td><td class="n">'+fmtN(x.laps_submitted)+'</td><td class="n fps-good">'+esc(fmtMs(x.best_ms))+'</td><td class="n">'+esc(fmtMs(x.median_pb_ms))+'</td><td class="n">'+esc(fmtMs(x.p90_pb_ms))+'</td><td class="n">'+fmtN(x.active_7d)+'</td><td class="n">'+fmtN(x.pb_7d)+'</td><td class="n">'+fmtN(x.laps_30d)+'</td></tr>';}
+    h+='<tr><td class="hd">'+esc(cname(x.course))+'</td><td>'+esc(x.aircraft)+'</td><td class="n">'+fmtN(x.pilots)+'</td><td class="n">'+fmtN(x.laps_submitted)+'</td><td class="n fps-good">'+esc(fmtMs(x.best_ms))+'</td><td class="n">'+esc(fmtMs(x.median_pb_ms))+'</td><td class="n">'+esc(fmtMs(x.p90_pb_ms))+'</td><td class="n">'+fmtN(x.active_7d)+'</td><td class="n">'+fmtN(x.pb_7d)+'</td><td class="n">'+(recordsReplays(x.course)?fmtN(x.laps_30d):"—")+'</td></tr>';}
   h+='</table></div><div class="callout"><b>'+fmtN(d.totals.pilots)+'</b> pilots on the boards · <b>'+fmtN(d.totals.multi_board)+'</b> on more than one board · <b>'+fmtN(d.totals.multi_course)+'</b> raced more than one track';
   for(var j=0;j<(d.by_course||[]).length;j++){var c=d.by_course[j];h+=' · '+esc(cname(c.course))+': <b>'+fmtN(c.pilots)+'</b> pilots, best <b>'+esc(fmtMs(c.best_ms))+'</b>';}
   h+='</div>';
   ok("chBoards",h);
-  // laps per day, stacked by course
-  var days={},k,r,courses=d.courses||[];
+  // Recorded replays per day, stacked by course.
+  var days={},k,r,courses=d.courses.filter(recordsReplays);
   for(k=0;k<(d.laps_by_day.rows||[]).length;k++){r=d.laps_by_day.rows[k];var e=days[r.day]||(days[r.day]={key:r.day});e[r.course]=(e[r.course]||0)+(+r.laps||0);}
   var rows=[],from=d.laps_by_day.from,to=d.laps_by_day.to,t=Date.parse(from+"T00:00:00Z");
-  if(!from||!to||isNaN(t)){ok("chLaps",'<div class="cherr">Laps-per-day contract missing from the leaderboard summary.</div>');renderTiles();renderInsights();return;}
+  if(!from||!to||isNaN(t)){ok("chLaps",'<div class="cherr">Daily replay dates unavailable.</div>');renderTiles();renderInsights();return;}
   for(var gi=0;gi<400;gi++){var day=new Date(t).toISOString().slice(0,10);rows.push(days[day]||{key:day});if(day>=to)break;t+=864e5;}
   var lg='';for(k=0;k<courses.length;k++)lg+='<span><i style="background:'+(CCOL[courses[k]]||"#888")+'"></i>'+esc(cname(courses[k]))+'</span>';
   el("lapLegend").innerHTML=lg;
-  stackChart(el("chLaps"),rows,courses,courses.map(function(c){return CCOL[c]||"#888";}),courses.map(cname),function(rr,kk){return rr[kk];},false,"laps");
+  stackChart(el("chLaps"),rows,courses,courses.map(function(c){return CCOL[c]||"#888";}),courses.map(cname),function(rr,kk){return rr[kk];},false,"replays");
   rendered.chLaps=true;setStale("chLaps",false);
   renderTiles();renderInsights();
 }
 async function loadSummary(){
   if(!RACING){renderTiles();return;} // no leaderboard request at all for a non-racing product
-  try{var d=await getJson(LB);S.summary=d;renderSummary();staleMark(["chBoards","chLaps"],d);}
-  catch(e){fail("chBoards","Could not load the leaderboard summary ("+e.message+").");fail("chLaps","Could not load laps per day.");renderTiles();}
+  try{var d=await getJson(LB);
+    if(!Array.isArray(d.courses)||!Array.isArray(d.boards)||!d.totals||!Array.isArray(d.by_course)||!d.laps_by_day||!Array.isArray(d.laps_by_day.rows))throw Error("incomplete summary");
+    S.summary=d;renderSummary();staleMark(["chBoards","chLaps"],d);}
+  catch(e){fail("chBoards","Could not load the leaderboard summary ("+e.message+").");fail("chLaps","Could not load daily replays.");renderTiles();}
 }
 
 // ---- maps -----------------------------------------------------------------------------------------
-var MCOL={"island":"#59d98a","desert-airfield":"#e3a83a","parkland":"#2fb5a0","unknown":"#4b5563"};
-function mname(m){return m==="island"?"Island":m==="desert-airfield"?"Desert":m==="parkland"?"Parkland":m==="unknown"?"Unknown (older client)":m;}
+var MCOL={"island":"#59d98a","desert-airfield":"#e3a83a","parkland":"#2fb5a0","highland":"#86a8ff","unknown":"#4b5563"};
+function mname(m){return m==="island"?"Island":m==="desert-airfield"?"Desert":m==="parkland"?"Parkland":m==="highland"?"Highland valley":m==="unknown"?"Unknown (older client)":m;}
 function dayAfter(day){return new Date(Date.parse(day+"T00:00:00Z")+864e5).toISOString().slice(0,10);}
 function renderMaps(){
-  var d=S.maps,a=d.by_map||[];
+  var d=S.maps,a=d.by_map.slice();
+  // A successful grouped response omits sites without flights. Complete the display
+  // only for a known map schema. Keep the source rows intact for the insights panel.
+  if(d.map_column===true){
+    ["island","desert-airfield","parkland","highland"].forEach(function(map){
+      if(!a.some(function(x){return x.map===map;})){
+        a.push({map:map,flights:0,pilots:0,air_s:0,laps:0,share:d.flights?0:null});
+      }
+    });
+  }
   el("subMaps").innerHTML=esc("filtered pilots · last "+d.days+" days · "+fmtN(d.flights)+" flights"+(d.desert_release_ms?" · flights before the Desert release (3 Oct 2026) count as Island":""))+realPill();
   if(!a.length){ok("chMaps",'<div class="empty">No flights in this window.</div>');ok("chMapDays",'<div class="empty">—</div>');el("mapLegend").innerHTML="";renderInsights();return;}
-  var h=barList(a.map(function(x){return {label:mname(x.map),v:x.flights,title:pc(x.share*100,1)+" of flights"};}),"#3eb5e8",function(it){return fmtN(it.v)+" flights";});
+  var h=barList(a.map(function(x){return {label:mname(x.map),v:x.flights,title:x.share==null?"No flights in this window":pc(x.share*100,1)+" of flights"};}),"#3eb5e8",function(it){return fmtN(it.v)+" flights";});
   var t='<div class="perfwrap"><table class="perf"><tr><th>Map</th><th class="n">Flights</th><th class="n">Share</th><th class="n">Pilots</th><th class="n">Air time</th><th class="n">Avg s</th><th class="n">Landed</th><th class="n">Crashed</th><th class="n">Reset</th><th class="n">Laps</th></tr>';
   for(var i=0;i<a.length;i++){var x=a[i],lr=x.landing_rate;
     t+='<tr><td class="hd"><span class="legend" style="display:inline;margin:0"><i style="background:'+(MCOL[x.map]||"#888")+'"></i></span>'+esc(mname(x.map))+'</td><td class="n">'+fmtN(x.flights)+'</td><td class="n">'+esc(pc(x.share==null?null:x.share*100,1))+'</td><td class="n">'+fmtN(x.pilots)+'</td><td class="n">'+esc(fmtT(x.air_s||0))+'</td><td class="n">'+esc(num(x.avg_s))+'</td><td class="n fps-good">'+esc(pc(lr==null?null:lr*100))+'</td><td class="n fps-bad">'+esc(pc(lr==null?null:(1-lr)*100))+'</td><td class="n fps-mid">'+esc(pc(x.reset_rate==null?null:x.reset_rate*100))+'</td><td class="n">'+fmtN(x.laps)+'</td></tr>';}
-  ok("chMaps",h+t+'</table></div><div class="callout">Pilots are counted per map: someone who flew both counts on both. Landed / crashed are shares of flights that ended in a landing or a crash; reset = relaunched, as a share of all flights. "Unknown" is a flight from a client older than the map field (cached before the Desert release).</div>');
+  ok("chMaps",h+t+'</table></div><div class="callout">A pilot counts once on each map they fly. Landing and crash rates count flights that landed or crashed. The reset rate covers all flights. Older builds may report an unknown map.</div>');
   var keys=a.map(function(x){return x.map;}),byDay={},rows=[],day=d.from;
   (d.by_day||[]).forEach(function(r){(byDay[r.day]||(byDay[r.day]={}))[r.map]=r.flights;});
   for(var g=0;g<120&&day<=d.to;g++){var o={key:day,partial:day===d.to};for(var k=0;k<keys.length;k++)o[keys[k]]=(byDay[day]||{})[keys[k]]||0;rows.push(o);day=dayAfter(day);}
@@ -471,8 +490,11 @@ function renderMaps(){
 }
 async function loadMaps(){
   if(!el("tab-maps"))return; // Nanawing 2 has no maps: the tab is removed, and a missing panel must never stop the boot
-  try{var d=await getJson("/maps?days="+mapsDays);if(d.days!==mapsDays)return;S.maps=d;renderMaps();staleMark(["chMaps","chMapDays"],d);}
-  catch(e){fail("chMaps","Could not load maps ("+e.message+").");fail("chMapDays","Could not load.");}
+  var requested=mapsDays;
+  try{var d=await getJson("/maps?days="+requested);if(requested!==mapsDays)return;
+    if(d.days!==requested||!Array.isArray(d.by_map)||!Array.isArray(d.by_day)||!Number.isFinite(d.flights)||(d.flights>0&&!d.by_map.length))throw Error("incomplete map data");
+    S.maps=d;renderMaps();staleMark(["chMaps","chMapDays"],d);}
+  catch(e){if(requested!==mapsDays)return;fail("chMaps","Could not load maps ("+e.message+").");fail("chMapDays","Could not load.");}
 }
 
 // ---- wings ----------------------------------------------------------------------------------------
@@ -580,8 +602,11 @@ var TAB_NAMES={activity:"Activity",maps:"Maps",racing:"Racing",wings:"Wings",har
 function renderInsights(){
   var out=[],A=S.pulse||S.activity,H=S.hardware,W=S.wings,U=S.audience,L=S.summary,M=S.maps;
   function add(cls,head,why,tab,score){out.push({cls:cls,head:head,why:why,tab:tab||"activity",score:score!=null?score:(cls==="warn"?70:cls==="good"?55:35)});}
-  if(M&&M.flights>=30){var dz=(M.by_map||[]).filter(function(x){return x.map==="desert-airfield";})[0];
-    if(dz)add("note","Desert takes "+pc(dz.share*100)+" of flights ("+fmtN(dz.flights)+" in "+M.days+" days).","Share of all filtered launches in the window. Flights before the Desert release (3 Oct 2026) count as Island, so the share keeps moving until the window rolls past that date.","maps",45);
+  if(M&&M.flights>=30){
+    var highland=M.by_map.find(function(x){return x.map==="highland";});
+    if(highland)add("note","Highland valley accounts for "+pc(highland.share*100,1)+" of flights.","Pilots launched "+fmtN(highland.flights)+" times in the last "+M.days+" days.","maps",45);
+    var dz=M.by_map.find(function(x){return x.map==="desert-airfield";});
+    if(dz)add("note","Desert accounts for "+pc(dz.share*100,1)+" of flights.","Pilots launched "+fmtN(dz.flights)+" times in the last "+M.days+" days.","maps",45);
     var unk=(M.by_map||[]).filter(function(x){return x.map==="unknown";})[0];
     if(unk&&unk.share>=0.2)add("note",pc(unk.share*100)+" of flights come from clients older than the map field.","Cached pre-release builds update on their next page load; this share should fall within days.","maps",30);}
   if(A&&A.latest_week&&A.latest_week.pilots>=5&&A.latest_week.prev_pilots){var lw=A.latest_week,dl=Math.round((lw.pilots-lw.prev_pilots)/lw.prev_pilots*100);
@@ -608,7 +633,8 @@ function renderInsights(){
     var fps=U.flights_per_session,one=fps["1"]||0,many=(fps["3-5"]||0)+(fps["6-10"]||0)+(fps["11+"]||0),fl=U.funnel.flew_1;if(fl>=30)add("note",Math.round(many/fl*100)+"% of sessions that fly at all fly three times or more.","Per page load · "+Math.round(one/fl*100)+"% fly exactly once.","audience",30);
     if(U.touch.sessions>=10)add(U.touch.flew/U.touch.sessions<0.3?"warn":"note",fmtN(U.touch.sessions)+" touch sessions, "+Math.round(U.touch.flew/U.touch.sessions*100)+"% flew.","Touch-capable page loads with a recorded flight; this includes tablets and touch-screen laptops.","audience",U.touch.flew/U.touch.sessions<0.3?58:30);}
   if(L&&L.boards.length){var tb=L.boards.slice().sort(function(x,y){return y.pilots-x.pilots;})[0];add("note",cname(tb.course)+" · "+tb.aircraft+" is the board with the most pilots: "+fmtN(tb.pilots)+" pilots, best "+fmtMs(tb.best_ms)+", median PB "+fmtMs(tb.median_pb_ms)+".","Medians are over personal bests, one per pilot.","racing",44);
-    var l7=L.boards.reduce(function(s,b){return s+b.laps_7d;},0),act7=L.boards.reduce(function(s,b){return s+b.active_7d;},0);if(L.laps_by_day&&L.laps_by_day.rows.length)add(l7?"note":"warn",fmtN(l7)+" qualifying laps uploaded in the last 7 days by "+fmtN(act7)+" active board entries.","Uploads are a lower bound (offline laps never arrive). Zero means no qualifying uploads were recorded in the last 7 days.","racing",l7?46:80);
+    var l7=L.boards.filter(function(b){return recordsReplays(b.course);}).reduce(function(s,b){return s+b.laps_7d;},0);
+    if(L.laps_by_day&&L.laps_by_day.rows.length)add(l7?"note":"warn",fmtN(l7)+" lap replays uploaded in the last 7 days.","Only Windmill Run and River Run record replays. Ranked laps count on every course.","racing",l7?46:80);
     if(L.totals.pilots>=10&&L.by_course.length>=2){var mc=Math.round(L.totals.multi_course/L.totals.pilots*100);add(mc>=25?"good":"note",mc+"% of board pilots have raced more than one course.","Share of leaderboard pilots with entries on multiple courses.","racing",38);}}
   out.sort(function(x,y){return y.score-x.score;});
   var li=function(it,withLink){return '<li class="'+it.cls+'"><b>'+esc(it.head)+'</b><span class="why">'+esc(it.why)+'</span>'+(withLink?'<a class="go" href="#'+it.tab+'" data-tab="'+it.tab+'">'+esc(TAB_NAMES[it.tab]||it.tab)+' →</a>':'')+'</li>';};

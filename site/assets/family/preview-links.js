@@ -1,4 +1,4 @@
-import { installShare } from './share.js?v=88f933e312';
+import { installShare } from './share.js?v=92e035b61c';
 installShare();
 document.addEventListener('keydown',event=>{
  if(event.key!=='Escape')return;
