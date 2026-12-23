@@ -186,7 +186,7 @@
       "id": "highland-glen-run",
       "name": "Glen Run",
       "map": "Highland valley",
-      "km": 8.4
+      "km": 8.2
     }
   ],
   "_courses": "aircraft = the course's allow-list (fpvsim RaceCourseDef.aircraft; courseAllowsAircraft in src/race/courses.ts); absent = every aircraft. Estate Run (Parkland, beta) comes from src/world/parkland/parklandCourses.json (14 gates + the START arch, lapKm 2.8), released to fpvsim main with Parkland on 2026-10-14 for the Spectre; the TBS Chupito release (15 Oct 2026) opens it to the Chupito too. The production leaderboard worker must accept chupito on every course, Estate Run included, before this snapshot ships: src/aircraft-records.js reads those boards, and a failed board marks the page degraded."
