@@ -1,5 +1,18 @@
 # Redesign release runbook
 
+## Release record — 23 December 2026, later (RELEASED): M4 redirect, Highland valley map page, map-page clips, Glen Run 8.2 km
+
+The owner asked on 23 December: "Setup redirect and also build out the missing highland valley page" (the redirect was approved there), then "Release all three" (the Highland page, the map-page clips and the Glen Run fix).
+
+| Order | App | Merge on production branch | Production deployment | Verified |
+|---|---|---|---|---|
+| 1 | Nanawing 2 | `main` merge of PR #123 | Run 51215491718 succeeded (production check included); `deployed.yml` passed again after the redirect | App HTML `noindex, follow`; sitemap lists only the guide |
+| 2 | Cloudflare (zone narenana.com) | Single redirect rule `794627b1c77a494fb937cc7ee434eacb` in `http_request_dynamic_redirect` | Live at once | `nanawing2.narenana.com/` and `/?utm_source=x` give one 301 to `https://www.narenana.com/nanawing2/` (query kept); `/?play`, `/?site=ridge&play`, `/sw.js`, `/robots.txt`, `/sitemap.xml`, `/guides/how-to-play`, the manifest and `og.jpg` all 200 |
+| 3 | Nanawing (fpvsim) | `main` a15d8b5 (`--no-ff` merge of `claude/highland-page`) | GitHub Actions run 51269320987 succeeded | `/maps/highland/` 200 with its H1, share images and sitemap entry; the landing tile links it; all 19 grid clips loaded (readyState 4) and playing on all four map pages; 1366 and 390 px with no sideways scroll |
+| 4 | Website | `master` 7a2ebb3 (`--no-ff` merge of `ccr-257b3a00-pltw47`) | Workers Builds, live ~40 s after the push | Preflight: assets:check, `wrangler deploy --dry-run`, seo 40 + 1 TODO, catalog with `CATALOG_TEST_MUTATE=1` 70 pass + the same 9 empty-local-D1 failures. Live: "Glen Run · 8.2 km" on the homepage and the aircraft page, no "8.4 km" left, Highland link to `sim.narenana.com/maps/highland/`, "Listings from 14 Indian sellers", immutable asset caching, workers.dev noindex and www not, `/admin` and `/api/*` 401, the read-only in-stock check against production passes |
+
+- **Not done:** the guide redirect (`/guides/how-to-play`), because www has no guide page yet; internal links to the bare `nanawing2.narenana.com/` now take one 301 hop.
+- **Rollback:** delete the redirect rule in the zone's Redirect Rules; Nanawing 2, revert the PR #123 merge; Nanawing, revert a15d8b5 on `main`; website, roll back the Worker to the version before 7a2ebb3.
 ## Release record — 23 December 2026 (RELEASED): new homepage, /nanawing2/, in-sim videos, Highland and Alpine Ridge
 
 The owner asked on 23 December: "lets merge and deploy all repos now". One repo at a time, each verified before the next.
