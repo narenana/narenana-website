@@ -79,6 +79,64 @@ const wingFlyby = (aircraft, m) => {
       thrBase: 0.5, kThr: 0.06, yTau: 0.6, kAlt: 0.03, ...V2CAM, fov: 0.5 } };
 };
 
+// Map-page picture clips (23 Dec). pos/look are the stills' viewpoints from fpvsim tools/captureSiteArt.mjs; `agl` is
+// how high the wing flies. Two kinds:
+//   "through": a chase camera behind the wing, which flies the `line` (default pos -> look) and passes the landmark
+//              (look) at about 2.8 s into the 4 s clip: arches, frames, sheds, the bridge.
+//   "toward":  an aerial drone shot, camera further back and aimed between the wing's line and the landmark.
+// Highland lines follow Glen Run's own gates (src/world/highland/highlandCourses.json).
+const GRID = [
+  // The Desert
+  { page: "desert", map: "desert-airfield", aircraft: "desertwing", name: "river-bridge", kind: "toward", pos: [720, 70, -820], look: [300, 0, -1080], agl: 40 },
+  { page: "desert", map: "desert-airfield", aircraft: "sukhoi", name: "airfield-overview", kind: "toward", pos: [290, 220, -530], look: [-130, 0, 260], agl: 120 },
+  { page: "desert", map: "desert-airfield", aircraft: "desertwing", name: "tunnel-approach", kind: "toward", pos: [-640, 45, 505], look: [-975, 22, 560], agl: 25 },
+  { page: "desert", map: "desert-airfield", aircraft: "sukhoi", name: "sphinx-avenue-high", kind: "through", pos: [300, 9, 440], look: [300, 6, 640], agl: 8 },
+  { page: "desert", map: "desert-airfield", aircraft: "desertwing", name: "pylon-aerial", kind: "toward", pos: [80, 170, 560], look: [300, 0, 880], agl: 90 },
+  // The Island (train24-other is the train chase: see the end of this file)
+  { page: "island", map: "island", aircraft: "morok", name: "lake-south", kind: "toward", pos: [300, 90, -700], look: [-100, -20, -200], agl: 60 },
+  { page: "island", map: "island", aircraft: "spectre", name: "windmill", kind: "toward", pos: [-70, 45, 95], look: [0, 25, 160], agl: 22 },
+  { page: "island", map: "island", aircraft: "chupito", name: "river-east", kind: "toward", pos: [900, 260, 500], look: [200, -20, 100], agl: 120 },
+  // Parkland
+  { page: "parkland", map: "parkland", aircraft: "spectre", name: "start-arch", kind: "through", pos: [45, 6, 30], look: [45, 9, 170], agl: 6 },
+  { page: "parkland", map: "parkland", aircraft: "chupito", name: "bridge-lake", kind: "through", pos: [110, 14, -95], look: [205, 4, -185], agl: 4 },
+  { page: "parkland", map: "parkland", aircraft: "spectre", name: "colonnade", kind: "through", pos: [-150, 12, 360], look: [-250, 7, 424], agl: 6 },
+  { page: "parkland", map: "parkland", aircraft: "darkwing", name: "cruck-frame", kind: "through", pos: [40, 9, 305], look: [-1, 7, 369], agl: 5 },
+  { page: "parkland", map: "parkland", aircraft: "chupito", name: "fork-window", kind: "through", pos: [-320, 12, 55], look: [-370, 14, 121], agl: 12 },
+  // Highland valley
+  { page: "highland", map: "highland", aircraft: "spectre", name: "launch", kind: "through", line: [[-23, 106], [1, 225]], look: [-23, 6, 106], agl: 6, keyFrame: 35 },
+  { page: "highland", map: "highland", aircraft: "morok", name: "valley-aerial", kind: "toward", pos: [-200, 210, -340], look: [160, 15, 330], agl: 150 },
+  { page: "highland", map: "highland", aircraft: "spectre", name: "stone-bridge", kind: "through", line: [[78, 408], [79, 301], [67.2, 190], [33, 92]], look: [67.2, 8, 190], agl: 4 },
+  { page: "highland", map: "highland", aircraft: "chupito", name: "hill-farm", kind: "through", line: [[217.1, 1180], [305.9, 1410], [367.2, 1530], [344, 1634]], look: [367.2, 45, 1530], agl: 20 },
+  { page: "highland", map: "highland", aircraft: "spectre", name: "meadow-shed", kind: "through", line: [[-23, 106], [1, 225], [45, 311], [114.4, 411]], look: [45, 10, 311], agl: 6, keyFrame: 50 },
+];
+const gridShot = (g) => {
+  const FR = 120, R = (v) => +v.toFixed(1);
+  const line = g.line ?? [[g.pos[0], g.pos[2]], [g.look[0], g.look[2]]];
+  const SPEED = g.kind === "toward" && g.agl > 50 ? 34 : 26, mpf = SPEED / 30;
+  const unit = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; };
+  const u0 = unit(line[0], line[1]), uN = unit(line[line.length - 2], line[line.length - 1]);
+  const head = [line[0][0] - u0[0] * 200, line[0][1] - u0[1] * 200];
+  const path = [head, ...line, [line.at(-1)[0] + uN[0] * 400, line.at(-1)[1] + uN[1] * 400]].map((p) => p.map(R));
+  // Arc length from the path start to the landmark (the line point nearest to it).
+  const key = [g.look[0], g.look[2]];
+  let ki = 1, best = Infinity; line.forEach((p, i) => { const d = Math.hypot(p[0] - key[0], p[1] - key[1]); if (d < best) { best = d; ki = i + 1; } });
+  let toKey = 0; for (let i = 1; i <= ki; i++) toKey += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+  // through: reach the landmark at frame 85; toward: start the clip at the still's own viewpoint.
+  const atClipStart = g.kind === "through" ? toKey - (g.keyFrame ?? 85) * mpf : 200;
+  const preroll = Math.max(30, Math.round(atClipStart / mpf));
+  const L = g.look;
+  const camera = g.kind === "through"
+    ? `({ camera(c, k) { const p = k.p; return { pos: [p.x - k.fx * 3.4 + k.rx * 0.9, p.y + 1.0, p.z - k.fz * 3.4 + k.rz * 0.9], look: [p.x + k.fx * 30, p.y - 1.2, p.z + k.fz * 30] }; } })`
+    : `({ camera(c, k) { const p = k.p, L = ${JSON.stringify(L)}; const ax = p.x + k.fx * 60, az = p.z + k.fz * 60, ay = p.y - 6;
+        return { pos: [p.x - k.fx * 9 + k.rx * 2.2, p.y + 2.6, p.z - k.fz * 9 + k.rz * 2.2], look: [ax * 0.45 + L[0] * 0.55, ay * 0.45 + L[1] * 0.55, az * 0.45 + L[2] * 0.55] }; } })`;
+  return {
+    map: g.map, aircraft: g.aircraft, frames: FR, loopFrames: 0, preroll,
+    ...(g.map === "island" ? { knobs: { treeMeshDist: 220, treeRadius: 1500, grassRadius: 60 } } : {}),
+    opts: { path, agl: g.agl, speed: SPEED, maxBank: 40, ...(g.map === "parkland" ? { waterY: -1 } : {}), ...(g.map === "island" ? { hideClouds: true } : {}),
+      fov: g.kind === "through" ? 0.7 : 0.62, camPosTau: 0.001, camLookTau: g.kind === "through" ? 0.001 : 0.25, camHeadTau: 0.6, extras: camera },
+  };
+};
+
 export const SHOTS = {
   // 1. The Island: the WUDFLY Spectre low beside a freight train on the south loop, heading west with the river to the north.
   //    Rehearsed on train 1 (stock12..23: same loop, same speed, half a loop away), rendered on train 0 (stock0..11).
@@ -133,9 +191,15 @@ export const SHOTS = {
     opts: { path: [[-23, 106], [1, 225], [45, 311], [114, 411], [123, 565], [76, 705], [73, 866], [176, 1100], [217, 1180]],
       agl: 12, speed: 28, maxBank: 45, ...V2CAM },
   },
+  // 23 Dec (owner: "this section on this page and all map pages could have been videos"): one 4 s clip per map-page
+  // picture. The wing flies toward the picture's landmark (fpvsim tools/captureSiteArt.mjs views) and the camera rides
+  // just behind it, aimed at the landmark, so the clip shows what the caption promises.
+  ...Object.fromEntries(GRID.map((g) => [`grid-${g.page}-${g.name}`, gridShot(g)])),
   // Overhead reference stills for choosing a line (not for the site).
   "parkland-top": { map: "parkland", aircraft: "spectre", frames: 1, loopFrames: 0, preroll: 2,
     opts: { path: [[45, 110], [7, 375]], agl: 40, fov: 1.1, extras: `({ camera() { return { pos: [-60, 900, -40], look: [-60, 0, 20] }; } })` } },
   "desert-top": { map: "desert-airfield", aircraft: "desertwing", frames: 1, loopFrames: 0, preroll: 2,
     opts: { path: [[45, 165], [291, 405]], agl: 40, fov: 1.1, extras: `({ camera() { return { pos: [300, 1700, 100], look: [300, 0, 160] }; } })` } },
 };
+// The Island's train picture: the original train chase (island-train), cut to 4 s, so it differs from the map hero (v2).
+SHOTS["grid-island-train24-other"] = { ...SHOTS["island-train"], frames: 120, loopFrames: 0 };
