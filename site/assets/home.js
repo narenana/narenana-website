@@ -1,6 +1,24 @@
 (() => {
   'use strict';
   document.getElementById('year').textContent = new Date().getFullYear();
+  // Keep the permanent leaderboard link when the tournament closes, even in a tab left open.
+  const eventCard = document.getElementById('estate-run');
+  if (eventCard) {
+    const closes = Date.parse(eventCard.dataset.close);
+    const action = document.getElementById('estate-enter');
+    function updateRace() {
+      const left = closes - Date.now();
+      if (left > 0) {
+        action.textContent = 'Enter the tournament';
+        setTimeout(updateRace, Math.min(left, 2147483647));
+      } else {
+        action.textContent = 'View the tournament';
+        document.getElementById('estate-race').textContent = 'Racing has closed. See how the pilots placed over 15 gates and 2.8 km in Parkland.';
+        document.getElementById('estate-status').textContent = 'Standings';
+      }
+    }
+    updateRace();
+  }
   // The site header is the shared family header (scripts/brand-shell.mjs). Its
   // mobile menu is a native <details>; close it after a link is chosen, since
   // in-page links (Get in touch → #contact) don't navigate away.
