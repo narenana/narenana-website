@@ -87,7 +87,7 @@
       status.textContent = entries.length ? `Checked ${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})} · ${Number.isInteger(data.total) ? data.total + ' pilots on this board' : 'Current standings'}${rule.only}` : 'No laps yet for this course and aircraft. Set the first time.';
     } catch {
       if (current !== generation) return;
-      status.textContent = 'Standings are unavailable right now. Try Refresh or open the full leaderboard.';
+      status.textContent = 'Standings are unavailable right now. Try Refresh or open the main leaderboard.';
     } finally {
       clearTimeout(timeout);
       if (current === generation) refresh.disabled = false;

@@ -903,6 +903,21 @@ test('manufacturer physical overrides and explicit clears override harvested fac
 // narenana.com as a whole (RC sims + RC plane prices), while <title> stays
 // Nanawing-first for search. The two are deliberately different; PR #3 "aligned"
 // them once by mistake.
+test('Estate Run tournament and regular race standings have distinct destinations on the homepage', async () => {
+  const html = await readFile(new URL('../../site/index.html', import.meta.url), 'utf8')
+  const tournament = 'https://sim.narenana.com/tournament/'
+  const board = tournament + '#leaderboard'
+  const section = (id) => html.match(new RegExp('<section [^>]*id="' + id + '"[^>]*>[\\s\\S]*?</section>'))?.[0] || ''
+  assert.ok(html.includes('class="nn-event" href="' + tournament + '"'))
+  assert.ok(html.includes('href="#estate-run"'))
+  const card = section('estate-run')
+  assert.ok(card.includes('href="' + tournament + '"'))
+  assert.ok(card.includes('href="' + board + '"'))
+  assert.equal(Date.parse(card.match(/data-close="([^"]+)"/)[1]), Date.UTC(2027, 0, 3, 18, 30))
+  assert.ok(section('leaderboard').includes('href="' + board + '"'))
+  assert.ok(section('leaderboard').includes('href="https://sim.narenana.com/leaderboard/"'))
+})
+
 test('homepage share tags describe narenana.com as a whole, not one product', async () => {
   const html = await readFile(new URL('../../site/index.html', import.meta.url), 'utf8')
   const meta = (attr, key) => (html.match(new RegExp(`<meta ${attr}="${key}" content="([^"]*)"`)) || [])[1]
