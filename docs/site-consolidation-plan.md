@@ -263,6 +263,8 @@ Frozen 6 Oct. Edit this table whenever a page is added, removed or renamed befor
 | `www.narenana.com/nanawing/` | 301 to `www.narenana.com/` | M5 | Decision 3 |
 | `nanawing2.narenana.com/` (no `play`) | `www.narenana.com/nanawing2/` | M4 | **Live 23 Dec.** One 301 (zone redirect rule, query kept); `/?play…`, `/sw.js`, `/robots.txt`, `/sitemap.xml`, the guide and assets are untouched. The app HTML is noindex and its sitemap lists only the guide (nanawing2 PR #123). |
 | `nanawing2.narenana.com/?play…` | stays | — | The app, noindex |
+| `www.narenana.com/nanawing2/gallery/` | new | M4 | Public, indexable gallery. Visitors can watch and like flights here on phones and computers. |
+| `nanawing2.narenana.com/watch` | new | M4 | Noindex player for the gallery. Only the www website can embed it. |
 | `nanawing2.narenana.com/guides/how-to-play` | `/nanawing2/guides/how-to-play/` | M4 | |
 | `nanawing2.narenana.com/404` | stays | — | |
 | `www.narenana.com/log-viewer/…` (12 pages) | unchanged | M3 | Sources move to this repo; no redirects |
@@ -458,6 +460,8 @@ Log the cutover dates in GA4 and on `/stats`, so the comparison is honest.
 - **After a cutover:** turn off the zone redirect rule (instant, no deploy). The old pages are still deployed on their hosts until the 7 Dec checkpoint.
 
 ## Change log
+
+- **2026-12-29** · M4 follow-up on website branch `codex/nanawing2-replay-home`. The Nanawing 2 homepage links directly to the public gallery on this site. The player in nanawing2 `2d718e6` uses the simulator's public recordings and likes. Video export stays in the app. Release the simulator before the website.
 
 - **2026-12-29** · narenana-website branch `codex/estate-run-discovery` adds the Estate Run homepage section, a family header shortcut, and distinct links to the tournament and main standings. The simulator continues to own registration and results. No change to M5 routing.
 

@@ -21,11 +21,35 @@ async function realClick(p, sel) {
     out.mapSwitchByCard = await p.evaluate(() => document.querySelector('#maps .slide.on')?.dataset.slide);
     await ctx.close();
   }
-  { // desktop /nanawing2/: clip switcher plays only the active clip
+  { // The same landing, including a paused position, follows camera selection.
     const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); await ctx.route('**/*', local);
     const p = await ctx.newPage(); await p.goto(BASE + '/nanawing2/', { waitUntil: 'domcontentloaded' });
-    await realClick(p, '.pick[data-pick="landing"] h3 button'); await p.waitForTimeout(2500);
-    out.clipSwitch = await p.evaluate(() => [...document.querySelectorAll('#fly .switch-media .slide')].map((s) => ({ id: s.dataset.slide, on: s.classList.contains('on'), playing: !s.querySelector('video').paused, src: s.querySelector('video').currentSrc.split('/').pop() })));
+    await realClick(p, '.hero a[href="#fly"]');
+    const active = '#fly video:not([hidden])';
+    await p.waitForFunction(s => document.querySelector(s)?.currentTime > .25, active);
+    await realClick(p, '#fly .transport');
+    const scrub = p.locator('#fly input[type=range]');
+    await scrub.focus();
+    await scrub.press('Home');
+    await scrub.press('ArrowRight');
+    await scrub.press('PageUp');
+    const position = Number(await scrub.inputValue());
+    await realClick(p, '#fly .angles button:nth-child(2)');
+    await p.waitForFunction(s => document.querySelector(s)?.readyState >= 2, active);
+    const paused = await p.locator(active).evaluate(v => ({ time: v.currentTime, paused: v.paused }));
+    if (!paused.paused || !position || Math.abs(position - paused.time) > .05) throw Error('Camera lost paused playhead');
+    await realClick(p, '#fly .transport');
+    await realClick(p, '#fly .angles button:nth-child(3)');
+    await p.waitForFunction(s => document.querySelector(s)?.readyState >= 2, active);
+    out.clipSwitch = await p.locator('#fly video').evaluateAll(videos => videos.map(v => ({
+      visible: !v.hidden, playing: !v.paused, src: v.currentSrc.split('/').pop(),
+    })));
+    if (out.clipSwitch.some((v, i) => v.visible !== (i === 2) || v.playing !== v.visible)) throw Error('Unexpected camera playback');
+    await realClick(p, '#gallery .notice a');
+    if (!await p.locator('details#sharing').evaluate(el => el.open)) throw Error('Sharing guidance did not open');
+    await realClick(p, '.jump a[href="#landing"]');
+    await realClick(p, '#landing a[href="#grades"]');
+    if (!await p.locator('details#grades').evaluate(el => el.open)) throw Error('Landing grade targets did not open');
     await ctx.close();
   }
   { // phone /nanawing2/: phone CTA opens the share dialog
@@ -38,6 +62,9 @@ async function realClick(p, sel) {
     out.shareDialogOpen = await p.evaluate(() => !!document.getElementById('nn-share-dialog')?.open);
     out.shareUrl = await p.evaluate(() => document.getElementById('nn-share-url')?.value);
     out.ctaInFirstScreen = bb.y + bb.height <= 664;
+    await p.keyboard.press('Escape');
+    await p.locator('#landing [data-phone-share]').tap();
+    if (await p.locator('#nn-share-url').inputValue() !== 'https://nanawing2.narenana.com/?play&challenge=landing&aircraft=nanatrainer') throw Error('Missing challenge in phone share link');
     await ctx.close();
   }
   { // reduced motion: no clip downloads at all
@@ -47,6 +74,7 @@ async function realClick(p, sel) {
     await p.goto(BASE + '/nanawing2/', { waitUntil: 'domcontentloaded' });
     for (let y = 0; y < 8000; y += 500) { await p.evaluate((y) => scrollTo(0, y), y); await p.waitForTimeout(150); }
     out.reducedMotionVideoRequests = media.length;
+    if (media.length) throw Error('Reduced motion should show posters only');
     await ctx.close();
   }
   { // homepage first screen on a 1366x768 laptop and a phone: primary CTA fully visible
