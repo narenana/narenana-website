@@ -1,5 +1,14 @@
 # Working notes for this repo
 
+## Sentry and preview isolation
+
+Follow [website monitoring](docs/website-monitoring.md). The full Worker can send errors from
+`https://www.narenana.com` to the website's own production project. Verified previews use
+`preview-staging` with the `narenana-website` app tag. All other origins stay silent.
+Never route website errors to a simulator project or use a production destination as a fallback.
+Use `npm run test:sentry` and `npm run preview:build -- --snapshot-public` for a review.
+Keep the live bindings and private dashboard out of all review packages.
+
 ## Until 17 Nov 2026: keep the one-site plan up to date
 
 Owner decision, 6 Oct 2026: narenana is moving every indexable page onto www.narenana.com, one folder per product

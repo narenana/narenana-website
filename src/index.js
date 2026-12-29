@@ -14,7 +14,7 @@ import { handleCatalog, catalogScheduled, publicCacheKey, forMethod } from '../c
 import { consumeManufacturerHarvestQueue } from '../catalog/lib/mfr-jobs.mjs'
 import { homeCatalogQueries } from '../catalog/lib/home-queries.mjs'
 import { ASSET_VERSIONS } from './asset-versions.mjs'
-import { withNanawing2Reports } from './nanawing2-sentry.mjs'
+import { withWebsiteReports } from './website-reports.mjs'
 import { handleStats, refreshStats } from './stats.js'
 import { handleDebrief, DebriefLimiter } from '../debrief/lib/worker.mjs'
 import { handleUsage } from '../usage/lib/worker.mjs'
@@ -29,7 +29,7 @@ import { PRINT_PAGES, fillPrints, loadRetired, checkPrintsSlice } from './prints
 export { DebriefLimiter }
 
 export default {
-  fetch: withNanawing2Reports(async (request, env, ctx, url) => {
+  fetch: withWebsiteReports(async (request, env, ctx, url) => {
 
     // Canonicalize scheme + host: force HTTPS and redirect the apex → www.
     // Runs first so every path (incl. /log-viewer and /videos.json) resolves to
@@ -169,6 +169,10 @@ export default {
             : await staticAsset(request, env)
 
     return harden(response, url, isLocal, { staticFile: url.pathname !== '/' && !isAircraftPage && !landing })
+  }, {
+    // Public ingest address, used only by the www Worker. Never include this
+    // entry point in the separate Pages review build.
+    productionDSN: 'https://e18d167af79e8202f973eb44f890e0cc@o4511331888005120.ingest.us.sentry.io/4512686238203904',
   }),
 
   async scheduled(event, env, ctx) {

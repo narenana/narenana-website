@@ -1,5 +1,8 @@
 # narenana.com
 
+See [website monitoring and preview checks](docs/website-monitoring.md) for Sentry ownership,
+the isolated review package, and the checks to run before a release.
+
 The home page for narenana — a Cloudflare Worker (with static assets) that
 serves the landing page, routes `/log-viewer/*` to the EdgeTX Log Viewer
 (a separate Pages project), and exposes a YouTube feed cache at

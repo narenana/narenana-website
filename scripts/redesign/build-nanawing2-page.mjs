@@ -51,10 +51,7 @@ const jsonld = {
   ],
 };
 for (const [k, v] of [['description', description], ['share', share]]) console.log(k, v.length);
-// Install before the first resource without another blocking network request.
-const errorListener = readFileSync(new URL('./nanawing2-errors.js', import.meta.url), 'utf8').trim();
 const shell = file => readFileSync(new URL(file, import.meta.url), 'utf8')
-  .replace('@@ERRORS@@', () => errorListener)
   .replace('@@HEADER@@', '    ' + familyNav({ home: '', avatar: '/assets/family/avatar.jpg' }))
   .replace('@@FOOTER@@', '    ' + familyFooter({ home: '' }));
 const html = shell('./nanawing2-page.template.html')

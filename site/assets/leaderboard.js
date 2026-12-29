@@ -64,7 +64,10 @@
     refresh.disabled = true;
     try {
       const params = new URLSearchParams({ course: course.value, aircraft: aircraft.value, limit: '5' });
-      const response = await fetch('https://fpvsim-leaderboard.narenana.workers.dev/board?' + params, { signal: requestController.signal });
+      const board = location.origin === 'https://www.narenana.com'
+        ? 'https://fpvsim-leaderboard.narenana.workers.dev'
+        : 'https://fpvsim-leaderboard-preview.narenana.workers.dev';
+      const response = await fetch(board + '/board?' + params, { signal: requestController.signal });
       if (!response.ok) throw new Error('Leaderboard unavailable');
       const data = await response.json();
       if (current !== generation) return;

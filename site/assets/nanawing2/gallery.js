@@ -6,6 +6,12 @@
   const error = viewer.querySelector('.unavailable');
   const local = ['localhost', '127.0.0.1', '127.0.0.2'].includes(location.hostname);
   const url = new URL(local ? 'http://127.0.0.1:8789/watch?flightServer' : frame.dataset.viewer);
+  // Preview embeds use the isolated Nanawing 2 gallery. Its /watch route
+  // checks the parent before allowing the frame or posting layout messages.
+  if (!local && location.origin !== 'https://www.narenana.com') {
+    url.hostname = 'codex-staging-sentry-nw2.nanawing2.pages.dev';
+    url.searchParams.set('embedOrigin', location.origin);
+  }
   let previous, returnY = 0, timer;
 
   window.addEventListener('message', ({ source, origin, data }) => {
