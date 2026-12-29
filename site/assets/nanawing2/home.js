@@ -99,13 +99,15 @@
     });
   }
 
-  // A link from the gallery opens the relevant answer, including on deep links.
-  function openSharing() {
-    if (location.hash === '#sharing') document.querySelector('#sharing').open = true;
+  // Open a linked answer even when the visitor follows the same hash twice.
+  function openAnswer() {
+    const answer = document.querySelector('.faq details:target');
+    if (answer) answer.open = true;
   }
-  addEventListener('hashchange', openSharing);
-  document.querySelector('a[href="#sharing"]').addEventListener('click', () => {
-    document.querySelector('#sharing').open = true;
-  });
-  openSharing();
+  addEventListener('hashchange', openAnswer);
+  for (const link of document.querySelectorAll('main a[href^="#"]')) {
+    const answer = document.getElementById(link.hash.slice(1));
+    if (answer?.matches('.faq details')) link.addEventListener('click', () => { answer.open = true; });
+  }
+  openAnswer();
 })();

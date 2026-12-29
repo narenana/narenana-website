@@ -29,6 +29,7 @@ const faq = [
   ['Is Nanawing 2 free?', ['Yes. Fly every plane on both fields for free in your browser. No install, no login and no ads.']],
   ['Which plane should I try first?', ['Try the NanaSurfer in calm air. Hand-launch it and fly a wide circuit. When it turns towards you, practise keeping the wings level. For your first runway take-off, pick the NanaTrainer.']],
   ['Can I use my RadioMaster or EdgeTX radio?', ['Yes. Connect your radio in USB joystick mode, open Controls in the hangar and follow the stick prompts. Set trim and expo on your radio. You can also assign switches for the landing gear and flaps.']],
+  ['How do I earn an A in the landing challenge?', ['Touch down inside the solid circle, within 3 m of the cross. Descend at 0.6 m/s or less and land safely without a bounce.', 'For a B or better, land within 8 m of the centre, descending at 1.5 m/s or less, with at most 1 bounce. Your lowest grade counts. A hard landing earns at most a B. Miss any B target, land off the runway or crash and you get a C.', 'In free flight, you can practise with wind and land without a grade.'], 'grades'],
   ['How do I watch a flight again?', ['Open My flights in the same browser you flew in. Pick a flight and press Play to watch from the start. Drag the playhead back to a turn or landing and try another camera angle.', 'You can return to your 10 most recent flights in this browser. Online recordings stay on the server for up to 30 days after upload. Download a video to keep a favourite clip.']],
   ['Who can see my flights?', ['By default, other pilots can watch your flight in the public gallery and make videos from it once you’ve spent at least 30 seconds airborne and landed or crashed.', 'Before take-off, turn off “Share in the public gallery” to keep new recordings between you and the site owner. Turn off “Save flight telemetry on the server” to keep them in this browser only.'], 'sharing'],
   ['Can I share a flight on social media?', ['Yes. In the replay, choose a start and end point up to a minute apart. Pick a camera or let Auto cut switch views. Choose a vertical or wide clip and select Create video. Download it with sound or use Share video on supported devices.']],
@@ -37,7 +38,7 @@ const faq = [
   ['Will my own RC plane fly the same way?', ['Your model will handle differently. Use the sim to practise judging the turn onto final, keeping the wings level and easing back before the wheels touch.']],
 ];
 const faqHtml = faq.map(([q, a, id]) => `            <details${id ? ` id="${esc(id)}"` : ''}><summary>${esc(q)}</summary><div>${a.map((p) => `<p>${esc(p)}</p>`).join('')}</div></details>`).join('\n');
-const description = 'Fly RC planes free in your browser with a keyboard or your radio. Practise landings, replay your flights from different angles and share clips. No login needed.';
+const description = 'Fly RC planes free in your browser with a keyboard or your radio. Try the landing challenge, replay your touchdown and share a video. No install, no login.';
 const share = 'Fly a circuit at Alpine Ridge, replay your landing with the sticks in view and share a clip with your flying friends. Free in your browser, no install or login.';
 const url = 'https://www.narenana.com/nanawing2/';
 const jsonld = {

@@ -47,6 +47,9 @@ async function realClick(p, sel) {
     if (out.clipSwitch.some((v, i) => v.visible !== (i === 2) || v.playing !== v.visible)) throw Error('Unexpected camera playback');
     await realClick(p, '#gallery .notice a');
     if (!await p.locator('details#sharing').evaluate(el => el.open)) throw Error('Sharing guidance did not open');
+    await realClick(p, '.jump a[href="#landing"]');
+    await realClick(p, '#landing a[href="#grades"]');
+    if (!await p.locator('details#grades').evaluate(el => el.open)) throw Error('Landing grade targets did not open');
     await ctx.close();
   }
   { // phone /nanawing2/: phone CTA opens the share dialog
@@ -59,6 +62,9 @@ async function realClick(p, sel) {
     out.shareDialogOpen = await p.evaluate(() => !!document.getElementById('nn-share-dialog')?.open);
     out.shareUrl = await p.evaluate(() => document.getElementById('nn-share-url')?.value);
     out.ctaInFirstScreen = bb.y + bb.height <= 664;
+    await p.keyboard.press('Escape');
+    await p.locator('#landing [data-phone-share]').tap();
+    if (await p.locator('#nn-share-url').inputValue() !== 'https://nanawing2.narenana.com/?play&challenge=landing&aircraft=nanatrainer') throw Error('Missing challenge in phone share link');
     await ctx.close();
   }
   { // reduced motion: no clip downloads at all

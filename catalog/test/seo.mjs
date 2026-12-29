@@ -456,6 +456,9 @@ test('Nanawing 2 points pilots to the public gallery and shares the current flig
   assert.match(html, /href="https:\/\/nanawing2\.narenana\.com\/\?play&amp;gallery=1"/)
   assert.doesNotMatch(html, /review=private/)
   assert.match(html, /<details id="sharing">/)
+  assert.match(html, /href="https:\/\/nanawing2\.narenana\.com\/\?play&amp;challenge=landing&amp;aircraft=nanatrainer"/)
+  assert.match(html, /<details id="grades">/)
+  assert.match(html, /href="#landing"/)
   const og = html.match(/property="og:image" content="([^"]+)"/)?.[1]
   const twitter = html.match(/name="twitter:image" content="([^"]+)"/)?.[1]
   const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph']

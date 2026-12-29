@@ -23,6 +23,20 @@ The script overwrites the selected media. JPEG intermediates live in a temporary
 
 For the two scenery stills, run `node scripts/redesign/clips/nanawing2/scripts/render-fields.mjs`. For the aircraft cutouts, follow the Blender command in `fleet.py`.
 
+### Landing challenge examples
+
+The three touchdown stills are from separate scored NanaTrainer approaches in calm daylight at Club Meadow, simulator `c776516`. The simulator flew a controlled short final for A and full circuits for B and C. Use the first contact for distance and descent, then wait until the aircraft settles for the final grade and bounce count. Use `landingMetric` from the simulator for the public numbers.
+
+| Image | First contact | Distance | Descent | Bounces | Frame shown |
+| --- | ---: | ---: | ---: | ---: | --- |
+| touchdown-a.webp | 2.000 s | 0.1 m | 0.6 m/s | 0 | First contact |
+| touchdown-b.webp | 84.625 s | 0.6 m | 0.5 m/s | 1 | Rebound at 84.915 s |
+| touchdown-c.webp | 83.917 s | 10.3 m | 0.6 m/s | 1 | First contact |
+
+These stills are independent of the Free flight camera switcher. If you replace them, capture new scored flights with the landing rings visible, update the captions and check the grade thresholds in the FAQ.
+
+### Rebuild the page
+
 After a new hero capture, generate the 1200 × 630 social image and refresh the page and asset hashes from the website root.
 
 ```sh
