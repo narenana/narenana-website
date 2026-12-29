@@ -35,9 +35,13 @@
       delete viewer.dataset.loading;
       viewer.dataset.error = '';
       error.hidden = false;
+      window.dispatchEvent(new Event('nw2:embed-timeout'));
     }, 15000);
     frame.src = url.href;
   }
-  error.querySelector('button').addEventListener('click', load);
+  error.querySelector('button').addEventListener('click', () => {
+    window.dispatchEvent(new Event('nw2:embed-retry'));
+    load();
+  });
   load();
 })();

@@ -5,6 +5,48 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0b0f14" />
     <title>Watch RC flights in the Nanawing 2 gallery | narenana</title>
+    <script>// Inlined only on the Nanawing 2 website pages. Never send an error object,
+// message, URL, stack, flight, or visitor identifier.
+(() => {
+  if (location.origin !== 'https://www.narenana.com' || navigator.webdriver ||
+      /bot|spider|crawler|headless|playwright|puppeteer|lighthouse/i.test(navigator.userAgent)) return;
+  const page = location.pathname === '/nanawing2/gallery/' ? 'gallery' : 'home';
+  const seen = new Set();
+  function report(kind) {
+    if (!navigator.onLine || seen.has(kind) || seen.size >= 6) return;
+    seen.add(kind);
+    try {
+      fetch('/nanawing2/errors', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ page, kind }), credentials: 'omit',
+        mode: 'same-origin', referrerPolicy: 'origin', redirect: 'error', keepalive: true
+      }).catch(() => {});
+    } catch { /* Reporting must never interrupt playback. */ }
+  }
+  addEventListener('error', event => {
+    const target = event.target;
+    if (target === window) {
+      if (event.filename && !event.filename.startsWith(location.origin + '/')) return;
+      if (event.error || event.filename) report('exception');
+      return;
+    }
+    const src = target?.currentSrc || target?.src || target?.href;
+    if (!src?.startsWith(location.origin + '/assets/')) return;
+    if (target.tagName === 'VIDEO' || target.tagName === 'SOURCE') {
+      if (target.error?.code !== 1) report('media');
+    } else if (target.tagName === 'IMG') report('image');
+    else if (target.tagName === 'LINK') report('style-or-preload');
+    else if (target.tagName === 'SCRIPT') report('script');
+  }, true);
+  addEventListener('unhandledrejection', event => {
+    if (event.reason?.name !== 'AbortError') report('rejection');
+  });
+  addEventListener('nw2:media', () => report('media'));
+  if (page === 'gallery') {
+    addEventListener('nw2:embed-timeout', () => report('embed-timeout'));
+    addEventListener('nw2:embed-retry', () => report('embed-retry'));
+  }
+})();</script>
     <script>if(location.hostname==='www.narenana.com'){var ga=document.createElement('script');ga.async=true;ga.src='https://www.googletagmanager.com/gtag/js?id=G-1KY518LPBH';document.head.appendChild(ga);window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-1KY518LPBH')}</script>
     <meta name="description" content="Watch public RC flights in Nanawing 2. Find your plane, replay a landing from different angles and like your favourite flights on your phone or computer." />
     <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -43,7 +85,7 @@
     <link rel="stylesheet" href="/assets/night.css?v=da34a60adf" />
     <link rel="stylesheet" href="/assets/nanawing2/gallery.css?v=14be973969" />
     <link rel="preload" href="/assets/nanawing2/field-ridge.webp?v=bb44258566" as="image" fetchpriority="high">
-    <script defer src="/assets/nanawing2/gallery.js?v=76e01e542b"></script>
+    <script defer src="/assets/nanawing2/gallery.js?v=07ce0a3a8f"></script>
     <script>document.documentElement.classList.add('js')</script>
     <script defer src="/assets/night.js?v=0c9313fd51"></script>
     <link rel="preload" href="/assets/family/BarlowCondensed-800.woff2?v=2515494e8c" as="font" type="font/woff2" crossorigin>
