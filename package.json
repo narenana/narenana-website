@@ -5,6 +5,8 @@
   "description": "narenana.com — Cloudflare Worker with static assets, routing, and YouTube feed cache",
   "scripts": {
     "dev": "wrangler dev",
+    "preview:build": "npm run assets:check && node scripts/build-website-preview.mjs",
+    "test:sentry": "node --test scripts/website-sentry.test.mjs",
     "dev:static": "npx serve site -l 3000",
     "aircraft:build": "node scripts/build-aircraft-social-card.mjs && node scripts/build-nanawing-pages.mjs && node scripts/build-aircraft-social-card.mjs content/nanawing/chupito-simulator.json && node scripts/build-nanawing-landing.mjs content/nanawing/chupito-simulator.json",
     "aircraft:test": "node --test scripts/nanawing-aircraft.test.mjs scripts/nanawing-landing.test.mjs",
@@ -26,6 +28,8 @@
     "assets:check": "node scripts/version-assets.mjs --check"
   },
   "devDependencies": {
+    "esbuild": "0.28.1",
+    "miniflare": "5.20260921.0-alpha",
     "png-to-ico": "^3.0.2",
     "sharp": "^0.35.3",
     "wrangler": "^4.111.0"

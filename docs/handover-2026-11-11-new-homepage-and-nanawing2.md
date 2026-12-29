@@ -156,6 +156,9 @@ Run the brand-voice reviewer in strict mode on the **whole** page, fix every fin
 
 ## Previewing
 
+**Update on 29 December 2026.** For monitored reviews use the [isolated website review build](website-monitoring.md).
+The historical plain directory copy below omits the error collector and may include private dashboard markup.
+
 - **No `workers.dev` preview exists, and none can.** The Worker implements a Durable Object (`DebriefLimiter`), and Cloudflare creates no preview URLs for such Workers. The guessed `ccr-257b3a00-pltw47-narenana-website.narenana.workers.dev` does not exist.
 - **Cloud sessions can't deploy.** They have no wrangler login and no Cloudflare key, and the owner declined to add one on 11 Nov. Live deploys run on Cloudflare's or GitHub's side; earlier branch previews were run from the owner's computer, where wrangler is logged in.
 - **Static preview from the owner's computer.** This serves no Worker and no data, and is marked noindex. The price and video slots show their fallback cards.
