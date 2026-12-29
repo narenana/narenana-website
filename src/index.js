@@ -14,6 +14,7 @@ import { handleCatalog, catalogScheduled, publicCacheKey, forMethod } from '../c
 import { consumeManufacturerHarvestQueue } from '../catalog/lib/mfr-jobs.mjs'
 import { homeCatalogQueries } from '../catalog/lib/home-queries.mjs'
 import { ASSET_VERSIONS } from './asset-versions.mjs'
+import { withNanawing2Reports } from './nanawing2-sentry.mjs'
 import { handleStats, refreshStats } from './stats.js'
 import { handleDebrief, DebriefLimiter } from '../debrief/lib/worker.mjs'
 import { handleUsage } from '../usage/lib/worker.mjs'
@@ -28,8 +29,7 @@ import { PRINT_PAGES, fillPrints, loadRetired, checkPrintsSlice } from './prints
 export { DebriefLimiter }
 
 export default {
-  async fetch(request, env, ctx) {
-    const url = new URL(request.url)
+  fetch: withNanawing2Reports(async (request, env, ctx, url) => {
 
     // Canonicalize scheme + host: force HTTPS and redirect the apex → www.
     // Runs first so every path (incl. /log-viewer and /videos.json) resolves to
@@ -169,7 +169,7 @@ export default {
             : await staticAsset(request, env)
 
     return harden(response, url, isLocal, { staticFile: url.pathname !== '/' && !isAircraftPage && !landing })
-  },
+  }),
 
   async scheduled(event, env, ctx) {
     // Dispatch on the cron expression. Hourly: YouTube RSS refresh (here) +

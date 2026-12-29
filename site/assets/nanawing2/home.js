@@ -36,7 +36,13 @@
         current.pause();
       } else {
         load();
-        current.play().catch(showState);
+        current.play().catch(error => {
+          showState();
+          // Camera switches and browser autoplay policy are normal.
+          if (error?.name !== 'AbortError' && error?.name !== 'NotAllowedError') {
+            window.dispatchEvent(new Event('nw2:media'));
+          }
+        });
       }
     }
 
