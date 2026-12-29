@@ -1,4 +1,4 @@
-// Assemble site/nanawing2/index.html from nanawing2-page.template.html, the shared family shell and the page data below.
+// Assemble the Nanawing 2 homepage and gallery from their templates, shared family shell and page data below.
 // Edit copy HERE (fleet, FAQ, description, share text) or in the template, never in site/nanawing2/index.html, then run:
 //   node scripts/redesign/build-nanawing2-page.mjs && npm run assets:version
 // The FAQ feeds both the visible answers and the FAQPage JSON-LD, so they cannot drift.
@@ -31,7 +31,7 @@ const faq = [
   ['Can I use my RadioMaster or EdgeTX radio?', ['Yes. Connect your radio in USB joystick mode, open Controls in the hangar and follow the stick prompts. Set trim and expo on your radio. You can also assign switches for the landing gear and flaps.']],
   ['How do I earn an A in the landing challenge?', ['Touch down inside the solid circle, within 3 m of the cross. Descend at 0.6 m/s or less and land safely without a bounce.', 'For a B or better, land within 8 m of the centre, descending at 1.5 m/s or less, with at most 1 bounce. Your lowest grade counts. A hard landing earns at most a B. Miss any B target, land off the runway or crash and you get a C.', 'In free flight, you can practise with wind and land without a grade.'], 'grades'],
   ['How do I watch a flight again?', ['Open My flights in the same browser you flew in. Pick a flight and press Play to watch from the start. Drag the playhead back to a turn or landing and try another camera angle.', 'You can return to your 10 most recent flights in this browser. Online recordings stay on the server for up to 30 days after upload. Download a video to keep a favourite clip.']],
-  ['Who can see my flights?', ['By default, other pilots can watch your flight in the public gallery and make videos from it once you’ve spent at least 30 seconds airborne and landed or crashed.', 'Before take-off, turn off “Share in the public gallery” to keep new recordings between you and the site owner. Turn off “Save flight telemetry on the server” to keep them in this browser only.'], 'sharing'],
+  ['Who can see my flights?', ['By default, anyone can watch your flight in the gallery once you’ve spent at least 30 seconds in the air and landed or crashed. Pilots can also make videos of public flights in the simulator.', 'Before take-off, turn off “Share in the public gallery” to keep new recordings between you and the site owner. Turn off “Save flight telemetry on the server” to keep them in this browser only.'], 'sharing'],
   ['Can I share a flight on social media?', ['Yes. In the replay, choose a start and end point up to a minute apart. Pick a camera or let Auto cut switch views. Choose a vertical or wide clip and select Create video. Download it with sound or use Share video on supported devices.']],
   ['Can I fly offline?', ['Yes. Start a flight while you’re online. In Settings, wait for “Available offline on this device” before you disconnect. You’ll need a connection to browse the public gallery.']],
   ['Can I fly on a phone?', ['Fly Nanawing 2 on a computer or a large tablet with a keyboard, gamepad or USB RC radio. On a phone, tap “Send it to your computer” to save the link for later. To fly on your phone now, try Nanawing, the FPV sim with two on-screen sticks.']],
@@ -51,9 +51,10 @@ const jsonld = {
   ],
 };
 for (const [k, v] of [['description', description], ['share', share]]) console.log(k, v.length);
-let html = readFileSync(new URL('./nanawing2-page.template.html', import.meta.url), 'utf8');
-html = html.replace('@@HEADER@@', '    ' + familyNav({ home: '', avatar: '/assets/family/avatar.jpg' }))
-  .replace('@@FOOTER@@', '    ' + familyFooter({ home: '' }))
+const shell = file => readFileSync(new URL(file, import.meta.url), 'utf8')
+  .replace('@@HEADER@@', '    ' + familyNav({ home: '', avatar: '/assets/family/avatar.jpg' }))
+  .replace('@@FOOTER@@', '    ' + familyFooter({ home: '' }));
+const html = shell('./nanawing2-page.template.html')
   .replace('@@FLEET@@', fleet.map(card).join('\n'))
   .replace('@@FAQ@@', faqHtml)
   .replace('@@DESCRIPTION@@', esc(description))
@@ -63,3 +64,21 @@ if (/@@[A-Z]+@@/.test(html)) throw new Error('unfilled placeholder');
 mkdirSync(join(ROOT, 'site', 'nanawing2'), { recursive: true });
 writeFileSync(join(ROOT, 'site', 'nanawing2', 'index.html'), html);
 console.log('written', html.length, 'bytes');
+
+const galleryDescription = 'Watch public RC flights in Nanawing 2. Find your plane, replay a landing from different angles and like your favourite flights on your phone or computer.';
+const gallerySchema = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'Nanawing 2 flight gallery',
+  url: 'https://www.narenana.com/nanawing2/gallery/',
+  description: galleryDescription,
+  isPartOf: { '@type': 'WebPage', url: 'https://www.narenana.com/nanawing2/', name: 'Nanawing 2' },
+};
+const gallery = shell('./nanawing2-gallery.template.html')
+  .replaceAll('@@DESCRIPTION@@', esc(galleryDescription))
+  .replace('@@JSONLD@@', JSON.stringify(gallerySchema, null, 2).replace(/</g, '\\u003c'));
+if (/@@[A-Z]+@@/.test(gallery)) throw new Error('unfilled gallery placeholder');
+const galleryDir = join(ROOT, 'site', 'nanawing2', 'gallery');
+mkdirSync(galleryDir, { recursive: true });
+writeFileSync(join(galleryDir, 'index.html'), gallery);
+console.log('written gallery', gallery.length, 'bytes');

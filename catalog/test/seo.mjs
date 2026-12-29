@@ -432,7 +432,7 @@ test('wings-live: listings map onto the Chupito bundles by title', async () => {
 })
 
 const base = process.env.CATALOG_BASE || 'http://localhost:8787'
-const pages = ['/', '/nanawing2/', '/videos/nanawing-giz-fpv-review/', '/videos/log-viewer-walkthrough/', '/catalog-methodology/', '/chupito/']
+const pages = ['/', '/nanawing2/', '/nanawing2/gallery/', '/videos/nanawing-giz-fpv-review/', '/videos/log-viewer-walkthrough/', '/catalog-methodology/', '/chupito/']
 for (const path of pages) test(`indexable HTML and valid metadata: ${path}`, async () => {
   const response = await fetch(base + path)
   assert.equal(response.status, 200)
@@ -453,7 +453,7 @@ for (const path of pages) test(`indexable HTML and valid metadata: ${path}`, asy
 })
 test('Nanawing 2 points pilots to the public gallery and shares the current flight image', async () => {
   const html = await readFile(new URL('../../site/nanawing2/index.html', import.meta.url), 'utf8')
-  assert.match(html, /href="https:\/\/nanawing2\.narenana\.com\/\?play&amp;gallery=1"/)
+  assert.match(html, /href="\/nanawing2\/gallery\/"/)
   assert.doesNotMatch(html, /review=private/)
   assert.match(html, /<details id="sharing">/)
   assert.match(html, /href="https:\/\/nanawing2\.narenana\.com\/\?play&amp;challenge=landing&amp;aircraft=nanatrainer"/)
@@ -468,6 +468,18 @@ test('Nanawing 2 points pilots to the public gallery and shares the current flig
   const image = await readFile(new URL('../../site' + new URL(og).pathname, import.meta.url))
   const { width, height } = await (await import('sharp')).default(image).metadata()
   assert.deepEqual([width, height], [1200, 630])
+})
+test('public gallery embeds only the watch player and lets phone visitors open it directly', async () => {
+  const page = async path => (await fetch(base + path)).text()
+  const home = await page('/nanawing2/')
+  const links = home.match(/<a [^>]*href="\/nanawing2\/gallery\/"[^>]*>/g) || []
+  assert.ok(links.length >= 2)
+  assert.doesNotMatch(links.join(''), /data-phone-share/)
+  const gallery = await page('/nanawing2/gallery/')
+  assert.match(gallery, /<iframe [^>]*data-viewer="https:\/\/nanawing2\.narenana\.com\/watch"/)
+  assert.match(gallery, /\/assets\/nanawing2\/gallery\.js/)
+  assert.doesNotMatch(gallery, /review=|\?play|export video|make a video/i)
+  assert.ok((await page('/sitemap.xml')).includes('https://www.narenana.com/nanawing2/gallery/'))
 })
 // The Worker fills the Chupito page's price slot from the catalog (or leaves the page's own sentence).
 test('the Chupito page is served with its Wings price slot filled or intact', async () => {

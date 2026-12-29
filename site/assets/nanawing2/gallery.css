@@ -1,0 +1,38 @@
+/* The public viewer uses its own document so votes stay with the simulator. */
+.flight-gallery #nn-share-launcher{display:none}
+/* Maintain the player position as playback controls replace the loading indicator. */
+body.flight-gallery{overflow-anchor:none}
+.flight-intro{position:relative;isolation:isolate;background:#0b0f14;overflow:hidden}
+.flight-intro::before,.flight-intro::after{content:"";position:absolute;inset:0;z-index:-1}
+.flight-intro::before{background:url("/assets/nanawing2/field-ridge.webp?v=bb44258566") center 56%/cover no-repeat}
+.flight-intro::after{background:linear-gradient(90deg,#0b0f14 1%,#0b0f14d9 28%,#0b0f1426 75%),linear-gradient(180deg,#0b0f14a6,transparent 46%,#0b0f14 100%)}
+.flight-intro .wrap{position:relative;padding-block:clamp(92px,8vw,118px) 38px}
+.flight-intro a.eyebrow{color:var(--orange-2);text-decoration:none;padding-block:8px}
+.flight-intro a:hover{text-decoration:underline;text-underline-offset:5px}
+.flight-intro h1.display{margin:10px 0 18px;font-size:clamp(48px,6vw,88px)}
+.intro-copy p{max-width:min(500px,55%);line-height:1.5;text-wrap:pretty}
+.flight-intro img{position:absolute;right:3%;top:56%;width:min(43%,530px);height:auto;transform:translateY(-50%);pointer-events:none;filter:drop-shadow(0 12px 18px #0006)}
+.flight-list{padding-bottom:50px}
+.flight-list [data-share-page]{margin-top:36px}
+.viewer{position:relative;margin-inline:-5px;overflow-anchor:none}
+.viewer iframe{display:block;width:100%;height:480px;border:0}
+.viewer[data-view="player"] iframe{max-width:clamp(560px,calc((100svh - 280px) * 16 / 9),1070px);margin-inline:auto}
+.viewer[data-loading] iframe,.viewer[data-error] iframe{visibility:hidden}
+.viewer[data-error] iframe{height:240px!important}
+.viewer .loading,.viewer .unavailable:not([hidden]){position:absolute;inset:0;display:grid;justify-items:center;align-content:center;gap:18px;text-align:center;color:var(--soft)}
+.viewer:not([data-loading]) .loading{display:none}
+.viewer .loading::before{content:"";width:30px;height:30px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--orange);animation:turn 1s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.viewer .loading::before{animation:none}}
+@media(max-width:700px){
+  .flight-intro .wrap{padding-block:78px 22px}
+  .flight-intro img{right:-2%;width:40%;top:118px}
+  .flight-intro h1.display{font-size:clamp(42px,9.4vw,64px);margin:6px 0 16px}
+  .intro-copy p{font-size:16px;max-width:36ch}
+  .flight-intro::after{background:linear-gradient(90deg,#0b0f14d9 5%,#0b0f1459 75%),linear-gradient(180deg,#0b0f1499,transparent 36%,#0b0f14 96%)}
+}
+@media(max-width:410px){
+  .flight-intro img{width:38%;right:-1%;top:113px}
+  .flight-intro h1.display{font-size:10vw}
+}
+html:not(.js) .flight-list :is(.viewer,button){display:none}

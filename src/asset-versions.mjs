@@ -224,6 +224,8 @@ export const ASSET_VERSIONS = {
   "/assets/nanawing2/fly/sky-surfer-poster.webp": "39be5e59c9",
   "/assets/nanawing2/fly/sky-surfer.mp4": "41968e101b",
   "/assets/nanawing2/fly/sky-surfer.webm": "4cf80942ea",
+  "/assets/nanawing2/gallery.css": "14be973969",
+  "/assets/nanawing2/gallery.js": "76e01e542b",
   "/assets/nanawing2/hero-portrait.mp4": "21ff752229",
   "/assets/nanawing2/hero-portrait.webm": "ba56cce65f",
   "/assets/nanawing2/hero-poster.webp": "2ddf6da3e0",

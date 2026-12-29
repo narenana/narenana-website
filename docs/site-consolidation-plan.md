@@ -262,6 +262,8 @@ Frozen 6 Oct. Edit this table whenever a page is added, removed or renamed befor
 | `www.narenana.com/nanawing/` | 301 to `www.narenana.com/` | M5 | Decision 3 |
 | `nanawing2.narenana.com/` (no `play`) | `www.narenana.com/nanawing2/` | M4 | **Live 23 Dec.** One 301 (zone redirect rule, query kept); `/?play…`, `/sw.js`, `/robots.txt`, `/sitemap.xml`, the guide and assets are untouched. The app HTML is noindex and its sitemap lists only the guide (nanawing2 PR #123). |
 | `nanawing2.narenana.com/?play…` | stays | — | The app, noindex |
+| `www.narenana.com/nanawing2/gallery/` | new | M4 | Public, indexable gallery. Visitors can watch and like flights here on phones and computers. |
+| `nanawing2.narenana.com/watch` | new | M4 | Noindex player for the gallery. Only the www website can embed it. |
 | `nanawing2.narenana.com/guides/how-to-play` | `/nanawing2/guides/how-to-play/` | M4 | |
 | `nanawing2.narenana.com/404` | stays | — | |
 | `www.narenana.com/log-viewer/…` (12 pages) | unchanged | M3 | Sources move to this repo; no redirects |
@@ -456,6 +458,8 @@ Log the cutover dates in GA4 and on `/stats`, so the comparison is honest.
 - **After a cutover:** turn off the zone redirect rule (instant, no deploy). The old pages are still deployed on their hosts until the 7 Dec checkpoint.
 
 ## Change log
+
+- **2026-12-29** · M4 follow-up on website branch `codex/nanawing2-replay-home`. The Nanawing 2 homepage links directly to the public gallery on this site. The player in nanawing2 `2d718e6` uses the simulator's public recordings and likes. Video export stays in the app. Release the simulator before the website.
 
 - **2026-12-22** · Wings catalog, owner decisions applied to the production database (data only). havochobby's 70 new listings of 11–12 Dec (all out of stock): 10 joined existing pages (Freewing B-2, AL37, Hawk T1, F-16C, Pandora; Multiplex RaceWulf, FunJet Ultra 2, FunRacer, FunCub NG; OK Model Cavalier Classic) as out-of-stock rows, 59 went onto 53 new **draft** pages (not public until published), 1 rejected. The tujorc T1 Ranger PNP row removed (absent from its feed since 6 Dec), so the T1 Ranger page now reads out of stock. No page or URL added, removed or renamed; §6 unchanged. Affects no milestone.
 - **2026-12-05** · Wings catalog, owner decisions applied to the production database (data only). **Page removed:** the duplicate `/wings/pilot-rc-laser-73-1-85m/` merges into `/wings/pilot-rc-laser-73/` by curator directive tonight; its address 301s there. havochobby's 18 new (out-of-stock) listings joined their existing pages; four price holds settled at the sellers' current prices; the fpvguru Chupito Set row removed again (absent from its feed); the Mojito GT electronics package rejected as an accessory; the Viper 30mm page rebranded Arrows Hobby. §6 URL map unchanged (`/wings/…` stays generic). Affects no milestone.

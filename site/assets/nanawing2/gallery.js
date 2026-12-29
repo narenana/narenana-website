@@ -1,0 +1,43 @@
+// Keep all flight requests, viewer credentials and likes on the simulator origin.
+// Only accept layout changes from the one public viewer we embed.
+(() => {
+  const frame = document.querySelector('iframe[data-viewer]');
+  const viewer = frame.parentElement;
+  const error = viewer.querySelector('.unavailable');
+  const local = ['localhost', '127.0.0.1', '127.0.0.2'].includes(location.hostname);
+  const url = new URL(local ? 'http://127.0.0.1:8789/watch?flightServer' : frame.dataset.viewer);
+  let previous, returnY = 0, timer;
+
+  window.addEventListener('message', ({ source, origin, data }) => {
+    if (source !== frame.contentWindow || origin !== url.origin ||
+        data?.type !== 'nanawing2:gallery' || !['list', 'player'].includes(data.view) ||
+        !Number.isInteger(data.height) || data.height <= 0 || data.height > 24000) return;
+    clearTimeout(timer);
+    error.hidden = true;
+    delete viewer.dataset.loading;
+    delete viewer.dataset.error;
+    if (previous === 'list' && data.view === 'player') returnY = window.scrollY;
+    viewer.dataset.view = data.view;
+    frame.style.height = data.height + 'px';
+    if (previous && previous !== data.view) {
+      if (data.view === 'player') frame.scrollIntoView({ block: 'start' });
+      else window.scrollTo(0, returnY);
+    }
+    previous = data.view;
+  });
+
+  function load() {
+    error.hidden = true;
+    viewer.dataset.loading = '';
+    delete viewer.dataset.error;
+    previous = undefined;
+    timer = setTimeout(() => {
+      delete viewer.dataset.loading;
+      viewer.dataset.error = '';
+      error.hidden = false;
+    }, 15000);
+    frame.src = url.href;
+  }
+  error.querySelector('button').addEventListener('click', load);
+  load();
+})();
