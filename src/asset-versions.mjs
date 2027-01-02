@@ -231,7 +231,7 @@ export const ASSET_VERSIONS = {
   "/assets/nanawing2/hero-poster.webp": "2ddf6da3e0",
   "/assets/nanawing2/hero.mp4": "6d54a4ca32",
   "/assets/nanawing2/hero.webm": "c4d19121f4",
-  "/assets/nanawing2/home.css": "443d86b068",
+  "/assets/nanawing2/home.css": "3299c6417b",
   "/assets/nanawing2/home.js": "a50971feff",
   "/assets/nanawing2/landing-poster.webp": "8eccc323e4",
   "/assets/nanawing2/landing.mp4": "b13b804ad0",
