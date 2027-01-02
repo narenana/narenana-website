@@ -1,4 +1,5 @@
 import { browserSource } from './website-browser.mjs'
+import { nw2Assets } from './website-assets.mjs'
 
 const app = 'narenana-website'
 const production = 'https://www.narenana.com'
@@ -10,6 +11,9 @@ const worker = /^https:\/\/(?:[a-z0-9](?:[a-z0-9-]{0,43}[a-z0-9])?[.-])?narenana
 const automated = /bot|spider|crawler|headless|playwright|puppeteer|lighthouse|curl\/|wget\//i
 const reply = status => new Response(null, { status, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } })
 const kinds = new Set(['exception', 'rejection', 'script', 'style-or-preload', 'image', 'media'])
+const assetNames = [...Object.values(nw2Assets), 'other']
+const hasRecovery = page => page === 'nanawing2' || page === 'gallery'
+const maxReportBytes = 128
 const publicPages = new Map([
   ['/', 'home'], ['/nanawing/aircraft/', 'aircraft'], ['/chupito/', 'chupito'],
   ['/nanawing2/', 'nanawing2'], ['/nanawing2/gallery/', 'gallery'],
@@ -27,7 +31,8 @@ function pageFor(path) {
 function instrument(response, page, origin) {
   // Only public document responses pass through this transform, after caching.
   // Avoid stale validators and byte ranges for the rewritten document.
-  const args = [page, origin, worker.test(origin)].map(value => JSON.stringify(value)).join(',')
+  const args = [page, origin, worker.test(origin), hasRecovery(page) ? assetNames : null]
+    .map(value => JSON.stringify(value)).join(',')
   const script = '<script data-website-errors>(' + browserSource + ')(' + args + ')</script>'
   const result = new HTMLRewriter().on('head meta[charset]', {
     element(el) { el.after(script, { html: true }) },
@@ -66,9 +71,9 @@ async function collect(request, url, report) {
       (h.has('referer') && h.get('referer') !== origin + '/')) return reply(403)
   if (h.get('content-type') !== 'application/json' || h.has('content-encoding')) return reply(415)
   if (!request.body) return reply(400)
-  if (Number(h.get('content-length')) > 96) return reply(413)
+  if (Number(h.get('content-length')) > maxReportBytes) return reply(413)
   const reader = request.body.getReader()
-  const bytes = new Uint8Array(96)
+  const bytes = new Uint8Array(maxReportBytes)
   let offset = 0
   for (;;) {
     const { done, value } = await reader.read()
@@ -81,12 +86,22 @@ async function collect(request, url, report) {
     offset += value.length
   }
   const data = JSON.parse(new TextDecoder().decode(bytes.subarray(0, offset)))
-  if (!data || Object.keys(data).length !== 2) return reply(400)
+  if (!data || Array.isArray(data)) return reply(400)
   // Older open NW2 pages may still post their original home/gallery codes.
   const legacy = url.pathname === '/nanawing2/errors'
   if (legacy && data.page !== 'home' && data.page !== 'gallery') return reply(400)
   const page = legacy && data.page === 'home' ? 'nanawing2' : data.page
   const kind = data.kind
+  if (Object.keys(data).length !== 2) {
+    const { asset, phase, retry } = data
+    if (legacy || !hasRecovery(page) || Object.keys(data).length !== 5 ||
+        !['image', 'script', 'style', 'preload'].includes(kind) || !assetNames.includes(asset) ||
+        !['visible', 'hidden', 'leaving'].includes(phase) ||
+        !['failed', 'skipped', 'interrupted'].includes(retry) ||
+        (phase === 'leaving') !== (retry === 'interrupted')) return reply(400)
+    report(page, kind, 'browser', new URL(origin).hostname, { asset, phase, retry })
+    return reply(204)
+  }
   const embed = page === 'gallery' && (kind === 'embed-timeout' || kind === 'embed-retry')
   const test = !legacy && url.origin !== production && page === 'home' && kind === 'delivery-check'
   if (!labels.has(page) || (!kinds.has(kind) && !embed && !test)) return reply(400)
@@ -107,12 +122,15 @@ export function withWebsiteReports(serve, { productionDSN, previewRevision } = {
     }
     const environment = prod ? 'production' : 'staging'
     const revision = previewRevision || env.CF_VERSION_METADATA?.id
-    function report(page, kind, source, host = url.hostname) {
+    function report(page, kind, source, host = url.hostname, resource) {
       try {
         const now = Date.now()
         const sent = budgets[environment]
         for (const [key, until] of sent) if (until <= now) sent.delete(key)
-        const key = [host, page, kind].join(':')
+        const leaving = resource?.phase === 'leaving'
+        const fingerprint = leaving ? [app, page, 'navigation-interrupted'] : [app, page, kind]
+        if (resource && !leaving) fingerprint.push(resource.asset)
+        const key = [host, ...fingerprint].join(':')
         if (sent.has(key) || sent.size >= (prod ? 20 : 10)) return
         sent.set(key, now + 60000)
         const test = kind === 'delivery-check'
@@ -121,10 +139,10 @@ export function withWebsiteReports(serve, { productionDSN, previewRevision } = {
           environment, platform: 'javascript',
           release: /^(?:[a-f0-9]{12}|[0-9a-f-]{32,36})$/i.test(revision)
             ? app + (prod ? '@' : '-staging@') + revision : undefined,
-          level: test || kind === 'embed-retry' ? 'info' : 'error',
+          level: test || kind === 'embed-retry' || leaving || kind === 'preload' ? 'info' : 'error',
           message: test ? '[Staging check] Website preview delivery' : 'Website / ' + page + ' / ' + kind,
-          tags: { app, source, page, kind, ...(!prod && { preview: host }), ...(test && { test: kind }) },
-          fingerprint: [app, page, kind],
+          tags: { app, source, page, kind, ...resource, ...(!prod && { preview: host }), ...(test && { test: kind }) },
+          fingerprint,
         }
         ctx.waitUntil(send(prod ? productionDSN : stagingDSN, event).catch(() => {}))
       } catch { /* Telemetry must never affect the response. */ }
