@@ -4,6 +4,120 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0b0f14" />
+    <script data-nw2-recovery>(function recoverAssets(files) {
+  const pending = new Map()
+  const retried = new WeakSet()
+  let leaving = false
+  let suspended = false
+
+  function notify({ kind, asset }, phase, retry) {
+    dispatchEvent(new CustomEvent('nw2:asset', { detail: { kind, asset, phase, retry } }))
+  }
+
+  function reload() { location.reload() }
+
+  function fallback(asset) {
+    if (asset !== 'gallery-js') return
+    // This script normally wires up the retry button and the iframe itself.
+    const viewer = document.querySelector('.viewer[data-loading]')
+    if (!viewer) return
+    delete viewer.dataset.loading
+    viewer.dataset.error = ''
+    const error = viewer.querySelector('.unavailable')
+    error.hidden = false
+    error.querySelector('button').addEventListener('click', reload, { once: true })
+  }
+
+  function resume(node) {
+    const item = pending.get(node)
+    if (!item || leaving || suspended || item.timer || item.loading || document.hidden) return
+    if (!node.isConnected) return pending.delete(node)
+    if ((node.currentSrc || node.src || node.href) !== item.url.href) return pending.delete(node)
+    // A dynamically created script does not honour defer. Wait for the body
+    // before running any of the page controllers, even on an early failure.
+    if (item.kind === 'script' && document.readyState === 'loading') return
+    if (!navigator.onLine) {
+      // There is no gallery controller yet to retire the loading screen.
+      fallback(item.asset)
+      return
+    }
+    pending.delete(node)
+    if (!item.canRetry || retried.has(node)) {
+      fallback(item.asset)
+      notify(item, item.phase, retried.has(node) ? 'failed' : 'skipped')
+      return
+    }
+    const url = item.url
+    url.searchParams.set('retry', '1')
+    const replacement = item.kind === 'script' ? document.createElement('script') : node
+    retried.add(replacement)
+    item.loading = true
+    pending.set(replacement, item)
+    replacement.addEventListener('load', () => pending.delete(replacement), { once: true })
+    if (item.kind === 'script') {
+      if (item.asset === 'gallery-js') {
+        const viewer = document.querySelector('.viewer[data-error]')
+        if (viewer) {
+          const error = viewer.querySelector('.unavailable')
+          error.querySelector('button').removeEventListener('click', reload)
+          error.hidden = true
+          delete viewer.dataset.error
+          viewer.dataset.loading = ''
+        }
+      }
+      replacement.type = node.type
+      replacement.src = url.href
+      node.replaceWith(replacement)
+    } else if (item.kind === 'style') {
+      // Keep the original position in the cascade and all link attributes.
+      node.href = url.href
+    } else {
+      node.src = url.href
+    }
+  }
+
+  function resumeAll() {
+    for (const node of [...pending.keys()]) resume(node)
+  }
+  addEventListener('DOMContentLoaded', resumeAll, { once: true })
+  addEventListener('online', resumeAll)
+  document.addEventListener('visibilitychange', resumeAll)
+  addEventListener('pageshow', () => { suspended = false; resumeAll() })
+  addEventListener('pagehide', event => {
+    if (event.persisted) {
+      suspended = true
+      return
+    }
+    leaving = true
+    const first = pending.values().next().value
+    if (first) notify(first, 'leaving', 'interrupted')
+    pending.clear()
+  })
+  addEventListener('error', ({ target: node }) => {
+    if (leaving || !node?.isConnected) return
+    const kind = node.tagName === 'IMG' ? 'image' : node.tagName === 'SCRIPT' ? 'script'
+      : node.tagName !== 'LINK' ? null : node.rel === 'stylesheet' ? 'style'
+      : /^(preload|modulepreload)$/.test(node.rel) ? 'preload' : null
+    if (!kind) return
+    const source = node.currentSrc || node.src || node.href
+    if (!source?.startsWith(location.origin + '/')) return
+    const url = new URL(source)
+    const path = url.pathname.replace(/^\/assets\//, '')
+    const asset = url.pathname.startsWith('/assets/') && Object.hasOwn(files, path) ? files[path] : 'other'
+    const phase = document.hidden || suspended ? 'hidden' : 'visible'
+    // Preloads are only hints. The real consumer uses the original URL.
+    const canRetry = asset !== 'other' && kind !== 'preload' && !node.srcset &&
+      !node.integrity && /^\?v=[a-f0-9]{10}$/.test(url.search) &&
+      (kind !== 'script' || path.endsWith('.js'))
+    if (pending.get(node)?.timer) return
+    // Navigation can abort several resources just before pagehide. Give the
+    // lifecycle events a chance to arrive before retrying or reporting.
+    const item = { asset, kind, phase, url, canRetry }
+    pending.set(node, item)
+    item.timer = setTimeout(() => { item.timer = null; resume(node) }, 180)
+  }, true)
+  dispatchEvent(new Event('nw2:recovery-ready'))
+})({"family/avatar.jpg":"avatar","family/fonts.css":"fonts-css","family/shell.css":"shell-css","family/share.css":"share-css","family/nw2-links.js":"links-js","family/BarlowCondensed-800.woff2":"barlow-800","family/DMSans-400.woff2":"dm-sans-400","night.css":"night-css","night.js":"night-js","nanawing2/gallery.css":"gallery-css","nanawing2/gallery.js":"gallery-js","nanawing2/home.css":"home-css","nanawing2/home.js":"home-js","nanawing2/field-club.webp":"club","nanawing2/field-ridge.webp":"ridge","nanawing2/replays/alpine-turn.webp":"alpine-turn","nanawing2/replays/takeoff.webp":"takeoff","nanawing2/touchdown-a.webp":"grade-a","nanawing2/touchdown-b.webp":"grade-b","nanawing2/touchdown-c.webp":"grade-c","nanawing2/fleet-26/sky-surfer.webp":"sky-surfer","nanawing2/fleet-26/nanatrainer.webp":"nanatrainer","nanawing2/fleet-26/nanasoar.webp":"nanasoar","nanawing2/fleet-26/nanadelta.webp":"nanadelta","nanawing2/fleet-26/nanaedge.webp":"nanaedge","nanawing2/fleet-26/nana3d.webp":"nana3d","nanawing2/fleet-26/nanaracer.webp":"nanaracer","nanawing2/fleet-26/nanajet.webp":"nanajet"})</script>
     <title>Nanawing 2: free RC plane simulator in your browser | narenana</title>
     <script>if(location.hostname==='www.narenana.com'){var ga=document.createElement('script');ga.async=true;ga.src='https://www.googletagmanager.com/gtag/js?id=G-1KY518LPBH';document.head.appendChild(ga);window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-1KY518LPBH')}</script>
     <meta name="description" content="Fly RC planes free in your browser with a keyboard or your radio. Try the landing challenge, replay your touchdown and share a video. No install, no login." />
@@ -448,6 +562,6 @@
       </div>
     </main>
     <footer class="nn-footer"><div><a class="nn-wordmark" href="/">narenana<span>.</span></a><p>Free sims and tools for RC pilots.</p></div><nav aria-label="More from narenana"><a href="https://sim.narenana.com/tournament/#leaderboard">Tournament leaderboard</a><a href="https://sim.narenana.com/guides/">FPV flying guides</a><a href="/wings/browse/">Find your next wing</a><a href="/log-viewer/guides/">Flight-log guides</a><a href="https://www.youtube.com/@narenana">YouTube ↗</a><a href="/#contact">Get in touch ↗</a></nav></footer>
-    <script type="module" src="/assets/family/preview-links.js?v=39b69343bf"></script>
+    <script type="module" src="/assets/family/nw2-links.js?v=6e4e369f6c"></script>
   </body>
 </html>

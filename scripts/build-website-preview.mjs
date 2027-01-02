@@ -27,7 +27,7 @@ const result = await build({
 })
 
 // Fail closed if the preview entry starts pulling in the live Worker or other services.
-const allowed = new Set(['src/preview-worker.mjs', 'src/website-reports.mjs', 'src/website-browser.mjs'])
+const allowed = new Set(['src/preview-worker.mjs', 'src/website-reports.mjs', 'src/website-browser.mjs', 'src/website-assets.mjs'])
 if (Object.keys(result.metafile.inputs).some(file => !allowed.has(file)) || result.outputFiles.length !== 1) {
   throw new Error('Review the preview Worker dependencies before packaging')
 }
@@ -49,6 +49,19 @@ for (const path of git('ls-files', '-z', '--', 'site/').split('\0')) {
     throw new Error('Unexpected site file: ' + path)
   }
   files.set(name, readFileSync(source))
+}
+// Test paired website and simulator changes against one immutable Pages
+// viewer. Neither the production HTML nor the shared staging alias changes.
+const viewerArg = process.argv.find(arg => arg.startsWith('--viewer-preview='))
+if (viewerArg) {
+  const id = viewerArg.slice('--viewer-preview='.length)
+  if (!/^[a-f0-9]{8}$/.test(id)) throw new Error('Expected an eight-digit Nanawing 2 preview hash')
+  const name = 'nanawing2/gallery/index.html'
+  const html = files.get(name).toString()
+  const marker = 'data-viewer="https://nanawing2.narenana.com/watch"'
+  if (html.split(marker).length !== 2) throw new Error('Missing or ambiguous Nanawing 2 frame')
+  files.set(name, html.replace(marker, marker + ' data-viewer-preview="' + id + '"'))
+  console.log('Paired Nanawing 2 preview:', id)
 }
 // Optional public snapshots keep a hosted review self-contained without
 // connecting it to any production service bindings. No cookies or credentials.

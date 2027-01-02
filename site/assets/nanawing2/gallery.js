@@ -9,7 +9,10 @@
   // Preview embeds use the isolated Nanawing 2 gallery. Its /watch route
   // checks the parent before allowing the frame or posting layout messages.
   if (!local && location.origin !== 'https://www.narenana.com') {
-    url.hostname = 'codex-staging-sentry-nw2.nanawing2.pages.dev';
+    const build = frame.dataset.viewerPreview;
+    url.hostname = /^[a-f0-9]{8}$/.test(build)
+      ? build + '.nanawing2.pages.dev'
+      : 'codex-staging-sentry-nw2.nanawing2.pages.dev';
     url.searchParams.set('embedOrigin', location.origin);
   }
   let previous, returnY = 0, timer;
@@ -32,17 +35,27 @@
     previous = data.view;
   });
 
+  // A background tab can suspend the viewer before it posts its first layout.
+  function stopWaiting() { clearTimeout(timer); }
+  function watchFrame() {
+    stopWaiting();
+    if (document.hidden || !('loading' in viewer.dataset)) return;
+    timer = setTimeout(() => {
+      delete viewer.dataset.loading;
+      viewer.dataset.error = '';
+      error.hidden = false;
+      if (navigator.onLine) window.dispatchEvent(new Event('nw2:embed-timeout'));
+    }, 15000);
+  }
+  document.addEventListener('visibilitychange', watchFrame);
+  window.addEventListener('pagehide', stopWaiting);
+  window.addEventListener('pageshow', event => { if (event.persisted) watchFrame(); });
   function load() {
     error.hidden = true;
     viewer.dataset.loading = '';
     delete viewer.dataset.error;
     previous = undefined;
-    timer = setTimeout(() => {
-      delete viewer.dataset.loading;
-      viewer.dataset.error = '';
-      error.hidden = false;
-      window.dispatchEvent(new Event('nw2:embed-timeout'));
-    }, 15000);
+    watchFrame();
     frame.src = url.href;
   }
   error.querySelector('button').addEventListener('click', () => {

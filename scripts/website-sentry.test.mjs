@@ -8,6 +8,8 @@ import { build } from 'esbuild'
 import worker from '../src/index.js'
 import { withWebsiteReports } from '../src/website-reports.mjs'
 import { browserSource } from '../src/website-browser.mjs'
+import { nw2Assets } from '../src/website-assets.mjs'
+import { recoverAssets } from './redesign/nanawing2-recovery.mjs'
 import { ASSET_VERSIONS } from '../src/asset-versions.mjs'
 
 const origin = 'https://www.narenana.com'
@@ -222,6 +224,149 @@ test('browser reports only fixed values, never raw failures, credentials or dupl
       assert.doesNotMatch(JSON.stringify(calls), /secret|\.sentry\.io/)
     }
   }
+})
+
+test('the recovery script runs before local requests and covers every public page dependency', () => {
+  for (const page of ['nanawing2', 'nanawing2/gallery']) {
+    const html = read('../site/' + page + '/index.html')
+    const inline = html.match(/<script data-nw2-recovery>([\s\S]*?)<\/script>/)[1]
+    assert.equal(inline, '(' + recoverAssets.toString().replaceAll('\r\n', '\n') + ')(' + JSON.stringify(nw2Assets) + ')')
+    assert.ok(html.indexOf(inline) < html.indexOf('/assets/'))
+    for (const match of html.matchAll(/<(?:img |script [^>]*?src=|link rel="(?:stylesheet|preload)" )[^>]*?\/assets\/([^\s"?]+)\?v=/g)) {
+      assert.ok(Object.hasOwn(nw2Assets, match[1]), match[1])
+    }
+  }
+  for (const file of Object.keys(nw2Assets)) assert.ok(ASSET_VERSIONS['/assets/' + file], file)
+})
+
+// Exercise both real listeners together with deterministic timer and page events.
+function instrumentedPage() {
+  const calls = [], listeners = {}, timers = []
+  function fire(type, properties) {
+    for (const fn of listeners[type] || []) fn(properties)
+  }
+  const context = {
+    window: {}, location: new URL(review), navigator: { userAgent: 'Browser', onLine: true }, URL, Event, CustomEvent,
+    addEventListener: (name, fn) => (listeners[name] ||= []).push(fn),
+    dispatchEvent: event => fire(event.type, event),
+    setTimeout: fn => timers.push(fn),
+    fetch: async (path, options) => calls.push({ path, ...options, data: JSON.parse(options.body) }),
+  }
+  context.document = { readyState: 'complete', hidden: false, addEventListener: context.addEventListener }
+  const assets = JSON.stringify([...Object.values(nw2Assets), 'other'])
+  runInNewContext('(' + browserSource + ')("gallery","' + review + '",false,' + assets + ')', context)
+  const html = read('../site/nanawing2/gallery/index.html')
+  runInNewContext(html.match(/<script data-nw2-recovery>([\s\S]*?)<\/script>/)[1], context)
+  const image = () => ({ tagName: 'IMG', src: review + '/assets/family/avatar.jpg?v=49424a6497',
+    isConnected: true, addEventListener: (key, fn) => { listeners['resource-' + key] = [fn] } })
+  return { ...context, fire, image, calls, tick: () => timers.splice(0).forEach(fn => fn()) }
+}
+
+test('interrupted navigation is coalesced, hidden tabs wait, back/forward restores and successful retries stay quiet', () => {
+  const p = instrumentedPage()
+  const img = p.image()
+  p.fire('error', { target: img })
+  p.fire('error', { target: { tagName: 'LINK', rel: 'stylesheet', href: review + '/assets/night.css?v=da34a60adf', isConnected: true } })
+  p.fire('pagehide', { persisted: false })
+  p.tick()
+  assert.doesNotMatch(img.src, /retry/)
+  assert.deepEqual(p.calls.map(call => call.data), [
+    { page: 'gallery', kind: 'image', asset: 'avatar', phase: 'leaving', retry: 'interrupted' },
+  ])
+  const q = instrumentedPage()
+  const poster = q.image()
+  q.document.hidden = true
+  q.fire('error', { target: poster })
+  q.tick()
+  q.fire('pagehide', { persisted: true })
+  q.navigator.onLine = false
+  q.document.hidden = false
+  q.fire('pageshow')
+  assert.doesNotMatch(poster.src, /retry/)
+  q.navigator.onLine = true
+  q.fire('online')
+  assert.match(poster.src, /&retry=1$/)
+  q.fire('resource-load')
+  q.fire('pagehide', { persisted: false })
+  assert.equal(q.calls.length, 0)
+})
+
+test('a gallery tab waits for a visible page before timing out and accepts only its own frame', () => {
+  const p = instrumentedPage()
+  const viewerOrigin = 'https://1234abcd.nanawing2.pages.dev'
+  const error = { querySelector: () => ({ addEventListener() {} }) }
+  const viewer = { dataset: {}, querySelector: () => error }
+  const frame = { contentWindow: {}, style: {}, parentElement: viewer,
+    dataset: { viewer: 'https://nanawing2.narenana.com/watch', viewerPreview: '1234abcd' } }
+  const timers = new Set()
+  p.setTimeout = fn => { timers.add(fn); return fn }
+  p.clearTimeout = fn => timers.delete(fn)
+  p.window = p
+  p.document.querySelector = () => frame
+  runInNewContext(read('../site/assets/nanawing2/gallery.js'), p)
+  assert.equal(new URL(frame.src).origin, viewerOrigin)
+  assert.equal(new URL(frame.src).searchParams.get('embedOrigin'), review)
+  assert.equal(timers.size, 1)
+  p.document.hidden = true
+  p.fire('visibilitychange')
+  assert.equal(timers.size, 0)
+  p.document.hidden = false
+  p.fire('visibilitychange')
+  const message = { source: frame.contentWindow, origin: viewerOrigin,
+    data: { type: 'nanawing2:gallery', view: 'list', height: 500 } }
+  p.fire('message', { ...message, origin: 'https://other.invalid' })
+  p.fire('message', { ...message, source: {} })
+  assert.equal(timers.size, 1)
+  p.fire('message', message)
+  assert.equal(viewer.dataset.view, 'list')
+  p.fire('pageshow', { persisted: true })
+  assert.equal(timers.size, 0)
+  assert.equal(p.calls.length, 0)
+})
+
+test('only terminal failures carry an allowlisted asset name, even for unknown URLs and forged events', () => {
+  const p = instrumentedPage()
+  const img = p.image()
+  p.fire('error', { target: img })
+  p.tick()
+  assert.equal(p.calls.length, 0)
+  p.fire('error', { target: img })
+  p.tick()
+  p.fire('error', { target: img })
+  p.fire('error', { target: { ...img, src: 'https://private.invalid/pilot' } })
+  p.fire('error', { target: { ...img, src: review + '/assets/secret?token=private' } })
+  p.fire('error', { target: { tagName: 'LINK', rel: 'preload', href: review + '/assets/nanawing2/field-ridge.webp?v=bb44258566', isConnected: true } })
+  p.fire('nw2:asset', { detail: { kind: 'style', asset: 'private', phase: 'hidden', retry: 'failed' } })
+  p.tick()
+  assert.deepEqual(p.calls.map(call => call.data), [
+    { page: 'gallery', kind: 'image', asset: 'avatar', phase: 'visible', retry: 'failed' },
+    { page: 'gallery', kind: 'image', asset: 'other', phase: 'visible', retry: 'skipped' },
+    { page: 'gallery', kind: 'preload', asset: 'ridge', phase: 'visible', retry: 'skipped' },
+  ])
+  assert.doesNotMatch(JSON.stringify(p.calls), /private|secret|\.jpg|\.webp|token|pilot/)
+})
+
+test('asset reports are scoped to the two pages, scrubbed, grouped by file and separated from navigation', async t => {
+  const { ctx, events, flush } = transport(t)
+  const handle = withWebsiteReports(() => assert.fail('unexpected route'), { productionDSN: dsn })
+  const report = { page: 'gallery', kind: 'script', phase: 'visible', asset: 'gallery-js', retry: 'failed' }
+  for (const change of [{ asset: '/private' }, { phase: 'leaving' }, { retry: 'interrupted' }, { page: 'wings' },
+    { asset: ['gallery-js'] }, { retry: 'anything' }, { kind: 'media' }, { url: 'x' }, { phase: 'x' }]) {
+    assert.equal((await submit(handle, ctx, origin, { ...report, ...change })).status, 400)
+  }
+  assert.equal((await submit(handle, ctx, origin, report, origin, '/nanawing2/errors')).status, 400)
+  const leaving = { ...report, phase: 'leaving', retry: 'interrupted' }
+  for (const data of [report, report, { ...report, asset: 'night-js' }, leaving, { ...leaving, asset: 'night-js' }]) {
+    assert.equal((await submit(handle, ctx, origin, data)).status, 204)
+  }
+  assert.equal((await submit(handle, ctx, review, { ...report, page: 'nanawing2', asset: 'home-js' })).status, 204)
+  await flush()
+  assert.deepEqual(events.map(({ event }) => [event.level, event.fingerprint.at(-1)]),
+    [['error', 'gallery-js'], ['error', 'night-js'], ['info', 'navigation-interrupted'], ['error', 'home-js']])
+  assert.equal(events[2].event.tags.phase, 'leaving')
+  assert.equal(events[3].event.tags.retry, 'failed')
+  assert.ok(events[3].url.includes('/' + staging + '/'))
+  assert.doesNotMatch(JSON.stringify(events.map(e => e.event)), /private|secret|cookie|\.js\b|https:/)
 })
 
 test('packaged review works on workerd and never follows an ingestion redirect', async t => {

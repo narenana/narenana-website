@@ -1,8 +1,8 @@
 # Website monitoring and preview checks
 
-## Release status on 29 December 2026
+## Release status on 2 January 2027
 
-The website now has its own production Sentry project. This branch prepares the switch for a future release. Creating a project and saving its allowed origins do not change the live Worker. Until rollout, the previous website release only attempts to report the Nanawing 2 landing page and gallery to the simulator project. Its server transport uses an unsupported redirect mode. An empty feed is not proof of a healthy site.
+The website has its own production Sentry project. It received reports from the Nanawing 2 homepage and gallery before [the homepage button shipped](https://github.com/narenana/narenana-website/pull/12). An empty feed alone cannot establish availability.
 
 | Surface | Destination | When |
 | --- | --- | --- |
@@ -25,12 +25,31 @@ Filter staging with `app:narenana-website`, then `preview:<hostname>`, `page:gal
 - No dashboard, admin, private API or proxied viewer instrumentation. No raw exceptions, URLs, cookies, form contents, pilot identifiers, replays or tracing. One document sends at most six distinct codes. Each Worker isolate suppresses duplicates for a minute with separate limits of ten staging and twenty production signatures.
 - The browser can use `redirect: 'error'`. Cloudflare server fetch requires `redirect: 'manual'`. Treat redirects as failed deliveries and never forward a project key.
 
+## Nanawing 2 asset recovery
+
+The January 2 review found three gallery failures within 2 ms and three homepage failures within 17 ms on December 30 UTC. The original reports lack filenames and navigation data. They could reflect interrupted navigation. They do not identify a broken file or a particular visitor.
+
+Both pages install [the recovery script](../scripts/redesign/nanawing2-recovery.mjs) before local assets load. It works independently of monitoring. It waits 180 ms for navigation and retries known versioned local scripts, stylesheets and images once with the same version and `retry=1`. Styles retain their ordering. If the gallery controller cannot load, **Try again** reloads the page. Pending retries resume on reconnect. A hidden tab pauses retries and the iframe deadline.
+
+Filter for `page:nanawing2` or `page:gallery`. The Worker accepts up to 128 bytes and validates [asset labels](../src/website-assets.mjs) and fixed codes. No URL, query string or arbitrary filename is sent.
+
+| Signal | Meaning |
+| --- | --- |
+| `retry:failed` | The named asset still failed after one retry. Successful retries send no browser error. Worker 5xx reports remain independent. |
+| `retry:skipped` | A preload hint, unknown file or request outside the retry rules failed. Preloads are informational as the browser can still fetch the actual resource. |
+| `phase:visible` or `phase:hidden` | The page state at the observed error. Switching tabs alone never counts as leaving. |
+| `phase:leaving` and `retry:interrupted` | Page exit coincided with pending failures. One informational event records the first file. Delivery during exit is best effort. Back/forward cache restores resume pending recovery. |
+
+After editing the retry code, labels or shared modules, run `node scripts/redesign/build-nanawing2-page.mjs` then `npm run assets:version`. The generator bundles the two shared modules so the browser can retry without reusing a failed dependency.
+
+Run `node scripts/nanawing2-recovery.browser.mjs` with Chrome and Playwright. You can set `PLAYWRIGHT_MODULE` to the absolute `node_modules/playwright` directory in the simulator checkout. Tests simulate interrupted requests with a local frame fixture. Verify the real player separately.
+
 ## Verify a change
 
 1. Run `npm ci`, `npm run test:sentry`, `npm run assets:check` and `npx wrangler deploy --dry-run`. The workerd test intercepts outbound traffic and deliberately returns a 302. The warning is expected. Never send synthetic errors to the production project.
 2. Commit reviewed inputs on a feature branch. Run `npm run preview:build -- --snapshot-public`. This copies public product images and a video feed snapshot so the review does not fetch them from www at runtime. Omit the flag for offline packaging only.
 3. Use only the printed directory for an authorized branch preview on the existing `narenana-www-preview` Pages project. Run the pinned Wrangler binary from a separate empty directory outside the repository with an explicit non-production branch. Never use the live Wrangler configuration for a review. Never upload the repository, dashboard or a D1 snapshot.
 4. Confirm noindex, `GET /_errors` returning 405 and rejection of unknown codes. For an intentional staging receipt only, POST `{"page":"home","kind":"delivery-check"}` on the same preview origin without credentials. Verify the labelled issue, host, app and revision in Sentry. A 204 only confirms local acceptance. This check is rejected in production.
-5. Test the gallery on the Pages preview or latest router. The iframe targets the Nanawing 2 staging branch and passes its exact parent origin. Keep that branch alias available throughout review. Live framing remains restricted to www. Static reviews have no live D1 catalog, private tools, cron or Log Viewer proxy. Use the viewer's own preview for that app.
+5. Test the gallery on the Pages preview or latest router. The default iframe targets the Nanawing 2 staging branch. For a paired review with [simulator PR #146](https://github.com/narenana/nanawing2/pull/146), add `--viewer-preview=<eight-character deployment hash>` after `--snapshot-public` in step 2. Verify the iframe's `/watch` origin and its exact `embedOrigin` parent. Production always uses the live simulator. Static reviews have no live D1 catalog, private tools, cron or Log Viewer proxy.
 
 Earlier immutable review URLs retain their original files. Rebuild active reviews with the new packaging command. A production release requires separate approval. Check the first genuine website events against the dedicated project and review delivery warnings in Worker logs. No email alerts were enabled at project creation.
